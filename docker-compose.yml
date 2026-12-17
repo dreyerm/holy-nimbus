@@ -1,0 +1,39 @@
+services:
+  backend:
+    image: dreyerm/personal-data-cloud-backend:latest
+    restart: unless-stopped
+    volumes:
+      - ${DATA_DIR:-./data}:/app/data
+    environment:
+      - GIN_MODE=release
+      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY must be set in .env}
+      - APP_NAME=${APP_NAME:-Personal Data Cloud}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    image: dreyerm/personal-data-cloud-frontend:latest
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:3000/"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 20s
+
+  nginx:
+    image: dreyerm/personal-data-cloud-nginx:latest
+    restart: unless-stopped
+    ports:
+      - "${PORT:-80}:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy

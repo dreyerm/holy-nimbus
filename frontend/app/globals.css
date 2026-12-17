@@ -1,0 +1,268 @@
+@import "tailwindcss";
+
+/* ─── CSS Custom Properties (Midnight defaults) ─── */
+:root {
+  --page-bg: #020917;
+  --page-grad-1-color: rgba(37, 99, 235, 0.20);
+  --page-grad-1-pos: 30% -5%;
+  --page-grad-2-color: rgba(29, 78, 216, 0.10);
+  --page-grad-2-pos: 85% 105%;
+
+  --glass-bg: rgba(255, 255, 255, 0.04);
+  --glass-border: rgba(255, 255, 255, 0.07);
+
+  --glass-card-bg: rgba(10, 18, 52, 0.55);
+  --glass-card-border: rgba(255, 255, 255, 0.08);
+
+  --glass-elevated-bg: rgba(14, 24, 64, 0.90);
+  --glass-elevated-border: rgba(255, 255, 255, 0.12);
+
+  --glass-input-bg: rgba(255, 255, 255, 0.06);
+  --glass-input-border: rgba(255, 255, 255, 0.10);
+  --glass-input-color: white;
+  --glass-input-placeholder: rgba(100, 116, 139, 0.50);
+  --glass-input-focus-bg: rgba(255, 255, 255, 0.09);
+  --glass-input-focus-border: rgba(59, 130, 246, 0.55);
+  --glass-input-focus-shadow: rgba(59, 130, 246, 0.10);
+
+  --scrollbar-thumb: rgba(255, 255, 255, 0.09);
+  --scrollbar-thumb-hover: rgba(59, 130, 246, 0.45);
+  --select-option-bg: #0d1a4a;
+  --select-option-color: white;
+}
+
+/* ─── Aurora — deep space violet + teal ─── */
+[data-theme="aurora"] {
+  --page-bg: #050212;
+  --page-grad-1-color: rgba(124, 58, 237, 0.28);
+  --page-grad-1-pos: 25% -5%;
+  --page-grad-2-color: rgba(20, 184, 166, 0.16);
+  --page-grad-2-pos: 85% 105%;
+
+  --glass-bg: rgba(124, 58, 237, 0.06);
+  --glass-border: rgba(167, 139, 250, 0.10);
+
+  --glass-card-bg: rgba(37, 15, 85, 0.60);
+  --glass-card-border: rgba(167, 139, 250, 0.12);
+
+  --glass-elevated-bg: rgba(46, 16, 101, 0.93);
+  --glass-elevated-border: rgba(167, 139, 250, 0.16);
+
+  --glass-input-bg: rgba(124, 58, 237, 0.08);
+  --glass-input-border: rgba(167, 139, 250, 0.14);
+  --glass-input-focus-border: rgba(139, 92, 246, 0.60);
+  --glass-input-focus-shadow: rgba(139, 92, 246, 0.12);
+
+  --scrollbar-thumb: rgba(167, 139, 250, 0.12);
+  --scrollbar-thumb-hover: rgba(139, 92, 246, 0.45);
+  --select-option-bg: #1a0a40;
+}
+
+/* ─── Ember — warm amber dark ─── */
+[data-theme="ember"] {
+  --page-bg: #0c0602;
+  --page-grad-1-color: rgba(234, 88, 12, 0.22);
+  --page-grad-1-pos: 30% -5%;
+  --page-grad-2-color: rgba(180, 83, 9, 0.12);
+  --page-grad-2-pos: 80% 105%;
+
+  --glass-bg: rgba(251, 146, 60, 0.04);
+  --glass-border: rgba(251, 146, 60, 0.09);
+
+  --glass-card-bg: rgba(40, 18, 5, 0.65);
+  --glass-card-border: rgba(251, 146, 60, 0.10);
+
+  --glass-elevated-bg: rgba(52, 22, 6, 0.93);
+  --glass-elevated-border: rgba(251, 146, 60, 0.14);
+
+  --glass-input-bg: rgba(251, 146, 60, 0.06);
+  --glass-input-border: rgba(251, 146, 60, 0.12);
+  --glass-input-focus-border: rgba(249, 115, 22, 0.55);
+  --glass-input-focus-shadow: rgba(249, 115, 22, 0.10);
+
+  --scrollbar-thumb: rgba(251, 146, 60, 0.12);
+  --scrollbar-thumb-hover: rgba(249, 115, 22, 0.45);
+  --select-option-bg: #1e0c03;
+}
+
+/* ─── Forest — deep emerald dark ─── */
+[data-theme="forest"] {
+  --page-bg: #020a04;
+  --page-grad-1-color: rgba(16, 185, 129, 0.22);
+  --page-grad-1-pos: 30% -5%;
+  --page-grad-2-color: rgba(5, 150, 105, 0.12);
+  --page-grad-2-pos: 85% 105%;
+
+  --glass-bg: rgba(16, 185, 129, 0.05);
+  --glass-border: rgba(52, 211, 153, 0.09);
+
+  --glass-card-bg: rgba(5, 28, 12, 0.65);
+  --glass-card-border: rgba(52, 211, 153, 0.10);
+
+  --glass-elevated-bg: rgba(7, 38, 16, 0.93);
+  --glass-elevated-border: rgba(52, 211, 153, 0.14);
+
+  --glass-input-bg: rgba(16, 185, 129, 0.06);
+  --glass-input-border: rgba(52, 211, 153, 0.12);
+  --glass-input-focus-border: rgba(16, 185, 129, 0.55);
+  --glass-input-focus-shadow: rgba(16, 185, 129, 0.10);
+
+  --scrollbar-thumb: rgba(52, 211, 153, 0.12);
+  --scrollbar-thumb-hover: rgba(16, 185, 129, 0.45);
+  --select-option-bg: #021508;
+}
+
+/* ─── Snow — clean light mode ─── */
+[data-theme="snow"] {
+  --page-bg: #f1f5f9;
+  --page-grad-1-color: rgba(59, 130, 246, 0.07);
+  --page-grad-1-pos: 20% -5%;
+  --page-grad-2-color: rgba(99, 102, 241, 0.05);
+  --page-grad-2-pos: 85% 105%;
+
+  --glass-bg: rgba(255, 255, 255, 0.72);
+  --glass-border: rgba(15, 23, 42, 0.08);
+
+  --glass-card-bg: rgba(255, 255, 255, 0.78);
+  --glass-card-border: rgba(15, 23, 42, 0.07);
+
+  --glass-elevated-bg: rgba(255, 255, 255, 0.97);
+  --glass-elevated-border: rgba(15, 23, 42, 0.10);
+
+  --glass-input-bg: rgba(255, 255, 255, 0.85);
+  --glass-input-border: rgba(15, 23, 42, 0.12);
+  --glass-input-color: #0f172a;
+  --glass-input-placeholder: rgba(71, 85, 105, 0.55);
+  --glass-input-focus-bg: rgba(255, 255, 255, 1.0);
+  --glass-input-focus-border: rgba(59, 130, 246, 0.55);
+  --glass-input-focus-shadow: rgba(59, 130, 246, 0.10);
+
+  --scrollbar-thumb: rgba(15, 23, 42, 0.12);
+  --scrollbar-thumb-hover: rgba(59, 130, 246, 0.45);
+  --select-option-bg: #f8fafc;
+  --select-option-color: #0f172a;
+}
+
+@layer base {
+  * {
+    -webkit-font-smoothing: antialiased;
+    -moz-osx-font-smoothing: grayscale;
+  }
+}
+
+@layer utilities {
+  .glass {
+    background: var(--glass-bg);
+    backdrop-filter: blur(16px);
+    -webkit-backdrop-filter: blur(16px);
+    border: 1px solid var(--glass-border);
+  }
+
+  .glass-card {
+    background: var(--glass-card-bg);
+    backdrop-filter: blur(24px);
+    -webkit-backdrop-filter: blur(24px);
+    border: 1px solid var(--glass-card-border);
+  }
+
+  .glass-elevated {
+    background: var(--glass-elevated-bg);
+    backdrop-filter: blur(40px);
+    -webkit-backdrop-filter: blur(40px);
+    border: 1px solid var(--glass-elevated-border);
+  }
+
+  .glass-input {
+    background: var(--glass-input-bg);
+    backdrop-filter: blur(12px);
+    -webkit-backdrop-filter: blur(12px);
+    border: 1px solid var(--glass-input-border);
+    color: var(--glass-input-color);
+    transition: border-color 0.2s ease, background 0.2s ease, box-shadow 0.2s ease;
+  }
+
+  .bg-page {
+    background-color: var(--page-bg);
+    background-image:
+      radial-gradient(ellipse 110% 70% at var(--page-grad-1-pos), var(--page-grad-1-color) 0%, transparent 60%),
+      radial-gradient(ellipse at var(--page-grad-2-pos), var(--page-grad-2-color) 0%, transparent 45%);
+    min-height: 100vh;
+  }
+
+  .no-scrollbar::-webkit-scrollbar { display: none; }
+  .no-scrollbar { -ms-overflow-style: none; scrollbar-width: none; }
+
+  html, body {
+    overflow-x: hidden;
+    background-color: var(--page-bg);
+    overscroll-behavior-x: none;
+  }
+
+  .custom-scrollbar::-webkit-scrollbar { width: 3px; }
+  .custom-scrollbar::-webkit-scrollbar-track { background: transparent; }
+  .custom-scrollbar::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb);
+    border-radius: 10px;
+  }
+  .custom-scrollbar::-webkit-scrollbar-thumb:hover {
+    background: var(--scrollbar-thumb-hover);
+  }
+}
+
+.glass-input:focus {
+  border-color: var(--glass-input-focus-border);
+  background: var(--glass-input-focus-bg);
+  box-shadow: 0 0 0 3px var(--glass-input-focus-shadow);
+  outline: none;
+}
+
+.glass-input::placeholder {
+  color: var(--glass-input-placeholder);
+}
+
+select.glass-input option {
+  background: var(--select-option-bg);
+  color: var(--select-option-color);
+}
+
+/* ─── Snow: shadows replace blur depth cues on white background ─── */
+[data-theme="snow"] .glass {
+  box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
+}
+[data-theme="snow"] .glass-card {
+  box-shadow: 0 2px 24px rgba(0, 0, 0, 0.06), 0 1px 4px rgba(0, 0, 0, 0.04);
+}
+[data-theme="snow"] .glass-elevated {
+  box-shadow: 0 8px 48px rgba(0, 0, 0, 0.12), 0 2px 8px rgba(0, 0, 0, 0.06);
+}
+
+/* ─── Snow: text overrides (specificity 0,2,0 beats Tailwind's @layer 0,1,0) ─── */
+[data-theme="snow"] .text-white,
+[data-theme="snow"] .text-slate-50,
+[data-theme="snow"] .text-slate-100 { color: #0f172a; }
+[data-theme="snow"] .text-slate-200 { color: #1e293b; }
+[data-theme="snow"] .text-slate-300 { color: #334155; }
+[data-theme="snow"] .text-slate-400 { color: #475569; }
+[data-theme="snow"] .text-slate-500 { color: #64748b; }
+[data-theme="snow"] .text-slate-600 { color: #94a3b8; }
+[data-theme="snow"] .text-slate-700 { color: #cbd5e1; }
+[data-theme="snow"] .text-slate-800 { color: #e2e8f0; }
+[data-theme="snow"] .text-slate-900 { color: #f1f5f9; }
+
+[data-theme="snow"] .text-blue-400,
+[data-theme="snow"] .text-blue-300 { color: #1d4ed8; }
+[data-theme="snow"] .text-blue-500 { color: #2563eb; }
+[data-theme="snow"] .text-purple-400,
+[data-theme="snow"] .text-purple-300 { color: #7c3aed; }
+[data-theme="snow"] .text-teal-400,
+[data-theme="snow"] .text-teal-300 { color: #0d9488; }
+[data-theme="snow"] .text-cyan-400,
+[data-theme="snow"] .text-cyan-300 { color: #0891b2; }
+[data-theme="snow"] .text-amber-400,
+[data-theme="snow"] .text-amber-300 { color: #b45309; }
+[data-theme="snow"] .text-green-400,
+[data-theme="snow"] .text-green-300 { color: #16a34a; }
+[data-theme="snow"] .text-red-400,
+[data-theme="snow"] .text-red-300 { color: #dc2626; }
+[data-theme="snow"] .text-orange-400,
+[data-theme="snow"] .text-orange-300 { color: #ea580c; }
