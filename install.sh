@@ -45,10 +45,10 @@ echo ""
 echo -e "${BOLD}Let's configure your instance.${NC}"
 echo ""
 
-read -rp "App name        [Personal Data Cloud]: " APP_NAME
+read -rp "App name        [Personal Data Cloud]: " APP_NAME </dev/tty
 APP_NAME="${APP_NAME:-Personal Data Cloud}"
 
-read -rp "Port            [80]: " PORT
+read -rp "Port            [80]: " PORT </dev/tty
 PORT="${PORT:-80}"
 
 echo ""
@@ -57,7 +57,7 @@ echo "  This can be any directory your server can reach:"
 echo "  a local folder (./data), a mounted disk (/mnt/storage),"
 echo "  or a network share already mounted at the OS level."
 echo ""
-read -rp "Storage path    [./data]: " DATA_DIR
+read -rp "Storage path    [./data]: " DATA_DIR </dev/tty
 DATA_DIR="${DATA_DIR:-./data}"
 
 # ── Generate secret key ───────────────────────────────────────────────────────
