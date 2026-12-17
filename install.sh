@@ -39,6 +39,23 @@ else
 fi
 
 echo -e "${GREEN}✓ Docker found${NC}"
+
+# Check Docker socket access
+if ! docker info >/dev/null 2>&1; then
+  echo -e "${RED}✗ Cannot connect to the Docker daemon.${NC}"
+  echo ""
+  echo "  Your user does not have permission to use Docker."
+  echo "  Run the following, then log out and back in:"
+  echo ""
+  echo -e "    ${BOLD}sudo usermod -aG docker \$USER${NC}"
+  echo ""
+  echo "  Or apply it to your current session without logging out:"
+  echo ""
+  echo -e "    ${BOLD}newgrp docker${NC}"
+  echo ""
+  exit 1
+fi
+
 echo ""
 
 # ── Configuration prompts ────────────────────────────────────────────────────
