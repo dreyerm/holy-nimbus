@@ -74,6 +74,113 @@ If you are using a separate disk or NAS share, mount it at the OS level first, t
 
 ---
 
+## Reverse proxy / HTTPS
+
+Personal Data Cloud ships with a **built-in nginx container** that handles all internal routing (`/api/`, `/webdav/`, and the frontend). When you put an external reverse proxy in front of it (Nginx Proxy Manager, Caddy, Traefik, etc.), you only need to proxy all traffic to a single destination — the nginx container's port.
+
+**Nginx Proxy Manager example:**
+
+| Field | Value |
+|---|---|
+| Forward Hostname / IP | your server's IP or hostname |
+| Forward Port | the value of `PORT` in your `.env` (default `80`) |
+
+**No custom locations are needed.** Do not add separate rules for `/api/` or `/webdav/` — the bundled nginx already handles those internally. Adding custom location rules in NPM that point directly to port 8080 (the backend) will bypass the bundled nginx and cause requests to fail.
+
+**HTTPS:** Enable SSL in NPM (or your proxy of choice) with a Let's Encrypt certificate as normal. The proxy terminates TLS and forwards plain HTTP to the nginx container.
+
+---
+
+## Proxmox LXC — AppArmor on privileged containers
+
+> **This section only applies if you are running Docker inside a _privileged_ Proxmox LXC.** Standard deployments (unprivileged LXC, KVM/VM, VPS, bare metal) are unaffected and require no changes.
+
+### Background
+
+Personal Data Cloud works out of the box on **unprivileged** Proxmox LXCs with `nesting=1` (the standard Proxmox Docker setup), on KVM virtual machines, on VPS providers, and on bare metal. No AppArmor configuration is needed in those environments.
+
+**Privileged** LXCs are a special case. They are typically used when a container needs direct hardware access — GPU passthrough, USB devices, special kernel interfaces — that an unprivileged container cannot provide. In a privileged LXC, Docker cannot load or apply AppArmor profiles because the container shares the host's AppArmor namespace but does not have the kernel-level policy admin capability (`CAP_MAC_ADMIN`) required to manage it. Any attempt to start a new Docker container fails with:
+
+```
+AppArmor enabled on system but the docker-default profile could not be loaded:
+running '/usr/sbin/apparmor_parser -Kr' failed with output:
+apparmor_parser: Unable to replace "docker-default".
+apparmor_parser: Access denied. You need policy admin privileges to manage profiles.
+```
+
+Existing containers that were created before this issue appeared continue to run fine — Docker only applies AppArmor at container creation time, not on restart. This means the problem surfaces the first time you try to deploy or redeploy a stack.
+
+### How to tell if you are affected
+
+You are affected if **all** of the following are true:
+
+- You are running Docker inside a **Proxmox LXC**
+- The LXC is **privileged** (Proxmox UI: Options → Unprivileged container: **No**)
+- You see the `apparmor_parser: Access denied` error when deploying a stack
+
+You are **not** affected if your LXC shows "Unprivileged container: Yes" — in that case, AppArmor namespacing works automatically and no fix is needed.
+
+### Fix
+
+Two changes are required, both on the LXC host machine (not in Portainer or docker-compose).
+
+**Step 1 — Wrap `apparmor_parser` to suppress the loading error**
+
+Docker calls `/usr/sbin/apparmor_parser` to load AppArmor profiles before starting containers. On a privileged LXC this call always fails. The fix is to replace it with a wrapper that calls the real binary but always exits successfully, so Docker proceeds to start the container:
+
+```bash
+sudo mv /usr/sbin/apparmor_parser /usr/sbin/apparmor_parser.real
+echo IyEvYmluL3NoCi91c3Ivc2Jpbi9hcHBhcm1vcl9wYXJzZXIucmVhbCAiJEAiIDI+L2Rldi9udWxsOyBleGl0IDAK \
+  | base64 -d | sudo tee /usr/sbin/apparmor_parser > /dev/null
+sudo chmod +x /usr/sbin/apparmor_parser
+sudo systemctl restart docker
+```
+
+The wrapper script contains:
+```sh
+#!/bin/sh
+/usr/sbin/apparmor_parser.real "$@" 2>/dev/null; exit 0
+```
+
+**Step 2 — Add `security_opt: apparmor=unconfined` to every service in your compose file**
+
+Even after the loading step succeeds, Docker's container runtime (runc) still tries to apply the profile by writing to `/proc/thread-self/attr/apparmor/exec`, a kernel interface that does not exist in this LXC context. Setting `apparmor=unconfined` tells runc to skip this step entirely — the container starts without an AppArmor profile, which is equivalent to the behaviour `apparmor:unconfined` was already trying to achieve.
+
+Add the following to **each service** in your `docker-compose.yml`:
+
+```yaml
+services:
+  backend:
+    image: dreyerm/personal-data-cloud-backend:latest
+    security_opt:
+      - apparmor=unconfined
+    # ... rest of config
+
+  frontend:
+    image: dreyerm/personal-data-cloud-frontend:latest
+    security_opt:
+      - apparmor=unconfined
+    # ... rest of config
+
+  nginx:
+    image: dreyerm/personal-data-cloud-nginx:latest
+    security_opt:
+      - apparmor=unconfined
+    # ... rest of config
+```
+
+### Security note
+
+These changes mean Docker containers on this machine run without an AppArmor profile. This is a minor reduction in kernel-level isolation. For a home or self-hosted server running trusted containers on a private network it is an acceptable trade-off — and it matches the behaviour that `apparmor:unconfined` in the original compose was already attempting to achieve.
+
+The wrapper does not affect any other process on the system. `apparmor_parser` is still invoked normally; it just never returns an error to its caller.
+
+### Why unprivileged LXCs are not affected
+
+Unprivileged LXCs with `features: nesting=1` automatically receive their own AppArmor policy namespace from the kernel. Within that namespace, Docker can freely load and apply profiles. Privileged LXCs do not get this namespace — they operate directly in the host's AppArmor namespace but without host-level policy admin rights, which is what causes the error.
+
+---
+
 ## Updating
 
 ```bash
