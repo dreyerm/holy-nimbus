@@ -4,6 +4,7 @@ import (
 	"archive/zip"
 	"crypto/rand"
 	"crypto/sha256"
+	"crypto/subtle"
 	"database/sql"
 	"encoding/hex"
 	"encoding/json"
@@ -11,6 +12,7 @@ import (
 	"io"
 	"log"
 	"net/http"
+	"net/url"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -837,8 +839,46 @@ func verifyPassword(storedHash, provided string) bool {
 	if isBcryptHash(storedHash) {
 		return bcrypt.CompareHashAndPassword([]byte(storedHash), []byte(provided)) == nil
 	}
+	// Legacy unsalted SHA-256 (older share/link passwords). Constant-time compare.
 	h := sha256.Sum256([]byte(provided))
-	return hex.EncodeToString(h[:]) == storedHash
+	return subtle.ConstantTimeCompare([]byte(hex.EncodeToString(h[:])), []byte(storedHash)) == 1
+}
+
+// ── Rate limiting (per-IP, for auth endpoints) ─────────────────────────────────
+var (
+	rlMu      sync.Mutex
+	rlHits    = map[string][]int64{}
+)
+
+// rateLimit allows at most `max` requests per `window` from one IP. Returns false when over.
+func rateLimit(ip string, max int, window time.Duration) bool {
+	now := time.Now().UnixNano()
+	cutoff := now - int64(window)
+	rlMu.Lock()
+	defer rlMu.Unlock()
+	hits := rlHits[ip][:0]
+	for _, t := range rlHits[ip] {
+		if t > cutoff {
+			hits = append(hits, t)
+		}
+	}
+	if len(hits) >= max {
+		rlHits[ip] = hits
+		return false
+	}
+	rlHits[ip] = append(hits, now)
+	return true
+}
+
+func authRateLimit() gin.HandlerFunc {
+	return func(c *gin.Context) {
+		// 10 attempts per 5 minutes per IP on auth endpoints — slows brute force / spray.
+		if !rateLimit(c.ClientIP(), 10, 5*time.Minute) {
+			c.AbortWithStatusJSON(http.StatusTooManyRequests, gin.H{"error": "Too many attempts, try again later"})
+			return
+		}
+		c.Next()
+	}
 }
 
 func generateToken(userID string, isAdmin bool) (string, error) {
@@ -886,10 +926,14 @@ func lookupAPIToken(rawToken string) (userID string, isAdmin bool, ok bool) {
 	go db.Exec("UPDATE api_tokens SET last_used=? WHERE token_hash=?", time.Now().Unix(), hash)
 	mu.RLock()
 	u := getUserByID(uid)
+	approved := u != nil && u.IsApproved
 	if u != nil {
 		isAdmin = u.IsAdmin
 	}
 	mu.RUnlock()
+	if !approved {
+		return "", false, false
+	}
 	return uid, isAdmin, true
 }
 
@@ -906,9 +950,15 @@ func authMiddleware() gin.HandlerFunc {
 			return jwtSecret, nil
 		})
 		if err == nil && token.Valid {
-			claims := token.Claims.(jwt.MapClaims)
-			c.Set("userId", claims["sub"].(string))
-			c.Set("isAdmin", claims["isAdmin"].(bool))
+			claims, _ := token.Claims.(jwt.MapClaims)
+			sub, okSub := claims["sub"].(string)
+			if !okSub || sub == "" {
+				c.AbortWithStatusJSON(http.StatusUnauthorized, gin.H{"error": "Unauthorized"})
+				return
+			}
+			isAdmin, _ := claims["isAdmin"].(bool)
+			c.Set("userId", sub)
+			c.Set("isAdmin", isAdmin)
 			c.Next()
 			return
 		}
@@ -945,7 +995,9 @@ func getUserByID(id string) *User {
 }
 
 func generateID() string {
-	b := make([]byte, 8)
+	// 128-bit: these IDs are the only secret guarding unauthenticated public
+	// share / upload-link access, so 64-bit was too few to resist enumeration.
+	b := make([]byte, 16)
 	rand.Read(b)
 	return hex.EncodeToString(b)
 }
@@ -1398,11 +1450,14 @@ func handleRawFile(c *gin.Context) {
 	disposition := "attachment"
 	if mime != nil {
 		mt := mime.String()
-		if mt == "application/pdf" ||
+		// SVG and (X)HTML can carry script and would execute on the app origin if
+		// shown inline — always force download for those. Allow true media/pdf/plain-text inline.
+		dangerousInline := mt == "image/svg+xml" || strings.HasPrefix(mt, "text/html") || mt == "application/xhtml+xml"
+		if !dangerousInline && (mt == "application/pdf" ||
 			strings.HasPrefix(mt, "image/") ||
 			strings.HasPrefix(mt, "video/") ||
 			strings.HasPrefix(mt, "audio/") ||
-			strings.HasPrefix(mt, "text/") {
+			strings.HasPrefix(mt, "text/")) {
 			disposition = "inline"
 		}
 	}
@@ -1466,7 +1521,9 @@ func handleUpload(c *gin.Context) {
 		}
 		for _, fh := range form.File["files"] {
 			absTarget := filepath.Join(absBase, filepath.Clean(fh.Filename))
-			if !strings.HasPrefix(absTarget, absBase) {
+			// Prefix check WITH trailing separator, else ".../shared" also matches
+			// a sibling ".../shared-evil" (prefix-confusion escape).
+			if absTarget != absBase && !strings.HasPrefix(absTarget, absBase+string(os.PathSeparator)) {
 				continue
 			}
 			os.MkdirAll(filepath.Dir(absTarget), 0755)
@@ -1585,7 +1642,7 @@ func handleMkdir(c *gin.Context) {
 			return
 		}
 		absPath = filepath.Join(abs, filepath.Clean(body.Name))
-		if !strings.HasPrefix(absPath, abs) {
+		if absPath != abs && !strings.HasPrefix(absPath, abs+string(os.PathSeparator)) {
 			c.JSON(http.StatusForbidden, gin.H{"error": "Access denied"})
 			return
 		}
@@ -1795,8 +1852,18 @@ func handleTrashRestore(c *gin.Context) {
 	}
 	c.BindJSON(&body)
 
-	trashPath := filepath.Join(dataDir, "files", userID, ".trash", body.Name)
-	destPath := filepath.Join(dataDir, "files", userID, body.Name)
+	// Security: Name must be a single trash entry, never a path. Reject separators and
+	// traversal so restore can't move files into or out of arbitrary locations.
+	if body.Name == "" || strings.ContainsRune(body.Name, '/') || strings.ContainsRune(body.Name, os.PathSeparator) || body.Name == "." || body.Name == ".." {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Access denied"})
+		return
+	}
+	trashPath, trashErr := getSafePath(userID, filepath.Join(".trash", body.Name))
+	destPath, destErr := getSafePath(userID, body.Name)
+	if trashErr != nil || destErr != nil {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Access denied"})
+		return
+	}
 
 	if _, err := os.Stat(destPath); err == nil {
 		destPath = filepath.Join(dataDir, "files", userID, fmt.Sprintf("%s_%d", body.Name, time.Now().Unix()))
@@ -1837,6 +1904,14 @@ func handleCreateShare(c *gin.Context) {
 	}
 	c.BindJSON(&body)
 
+	// Security: the shared path is later joined with the user dir and streamed to
+	// UNAUTHENTICATED public endpoints. Reject traversal here so a share can never
+	// point outside the user's own files (e.g. ../../app.db or /etc/passwd).
+	if _, err := getSafePath(userID, body.Path); err != nil {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Access denied"})
+		return
+	}
+
 	shareID := generateID()
 	var expiresAt int64
 	if body.ExpirationDays > 0 {
@@ -1845,8 +1920,7 @@ func handleCreateShare(c *gin.Context) {
 
 	var passwordHash string
 	if body.Password != "" {
-		h := sha256.Sum256([]byte(body.Password))
-		passwordHash = hex.EncodeToString(h[:])
+		passwordHash = hashPassword(body.Password)
 	}
 
 	entry := ShareEntry{
@@ -1975,14 +2049,17 @@ func handlePublicShare(c *gin.Context) {
 		if provided == "" {
 			provided = c.Query("p")
 		}
-		h := sha256.Sum256([]byte(provided))
-		if hex.EncodeToString(h[:]) != found.PasswordHash {
+		if !verifyPassword(found.PasswordHash, provided) {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Password required", "passwordRequired": true})
 			return
 		}
 	}
 
-	absPath := filepath.Join(dataDir, "files", found.UserID, found.FilePath)
+	absPath, pathErr := getSafePath(found.UserID, found.FilePath)
+	if pathErr != nil {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Access denied"})
+		return
+	}
 	info, err := os.Stat(absPath)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "File not found"})
@@ -2086,14 +2163,17 @@ func handlePublicRaw(c *gin.Context) {
 		if provided == "" {
 			provided = c.Query("p")
 		}
-		h := sha256.Sum256([]byte(provided))
-		if hex.EncodeToString(h[:]) != found.PasswordHash {
+		if !verifyPassword(found.PasswordHash, provided) {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Password required"})
 			return
 		}
 	}
 
-	absPath := filepath.Join(dataDir, "files", found.UserID, found.FilePath)
+	absPath, pathErr := getSafePath(found.UserID, found.FilePath)
+	if pathErr != nil {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Access denied"})
+		return
+	}
 	info, err := os.Stat(absPath)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "File not found"})
@@ -2544,14 +2624,17 @@ func handlePublicTranscode(c *gin.Context) {
 		if provided == "" {
 			provided = c.Query("p")
 		}
-		h := sha256.Sum256([]byte(provided))
-		if hex.EncodeToString(h[:]) != found.PasswordHash {
+		if !verifyPassword(found.PasswordHash, provided) {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Password required"})
 			return
 		}
 	}
 
-	absPath := filepath.Join(dataDir, "files", found.UserID, found.FilePath)
+	absPath, pathErr := getSafePath(found.UserID, found.FilePath)
+	if pathErr != nil {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Access denied"})
+		return
+	}
 	info, err := os.Stat(absPath)
 	if err != nil {
 		c.JSON(http.StatusNotFound, gin.H{"error": "File not found"})
@@ -3323,8 +3406,7 @@ func handleCreateUploadLink(c *gin.Context) {
 	}
 	var pwHash string
 	if body.Password != "" {
-		h := sha256.Sum256([]byte(body.Password))
-		pwHash = hex.EncodeToString(h[:])
+		pwHash = hashPassword(body.Password)
 	}
 	link := UploadLink{
 		ID: id, UserID: userID, DestPath: body.DestPath, Label: body.Label,
@@ -3408,8 +3490,7 @@ func handlePublicUpload(c *gin.Context) {
 	}
 	if link.HasPassword {
 		provided := c.PostForm("password")
-		h := sha256.Sum256([]byte(provided))
-		if hex.EncodeToString(h[:]) != link.PasswordHash {
+		if !verifyPassword(link.PasswordHash, provided) {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Wrong password"})
 			return
 		}
@@ -3577,6 +3658,23 @@ func handleAdminDeleteUser(c *gin.Context) {
 			users = append(users[:i], users[i+1:]...)
 			os.RemoveAll(filepath.Join(dataDir, "files", targetID))
 			saveUsers()
+			// Revoke all API tokens so the deleted user can't re-authenticate.
+			rows, _ := db.Query("SELECT token_hash FROM api_tokens WHERE user_id=?", targetID)
+			var hashes []string
+			for rows != nil && rows.Next() {
+				var h string
+				rows.Scan(&h)
+				hashes = append(hashes, h)
+			}
+			if rows != nil {
+				rows.Close()
+			}
+			db.Exec("DELETE FROM api_tokens WHERE user_id=?", targetID)
+			apiTokenCacheMu.Lock()
+			for _, h := range hashes {
+				delete(apiTokenCache, h)
+			}
+			apiTokenCacheMu.Unlock()
 			addLog("admin", "DELETE_USER", "info", "Deleted user ID: "+targetID)
 			c.JSON(http.StatusOK, gin.H{"message": "ok"})
 			return
@@ -3760,12 +3858,38 @@ func main() {
 	go reindexAllFiles()
 
 	gin.SetMode(gin.ReleaseMode)
-	r := gin.Default()
+	r := gin.New()
+	r.Use(gin.Recovery())
+	// Custom access log that REDACTS the token / share-password query params so the
+	// 7-day JWT (passed as ?token= on media endpoints) never lands in stdout/proxy logs.
+	r.Use(gin.LoggerWithConfig(gin.LoggerConfig{
+		Formatter: func(p gin.LogFormatterParams) string {
+			path := p.Path
+			if i := strings.IndexByte(path, '?'); i >= 0 {
+				if u, err := url.Parse(path); err == nil {
+					q := u.Query()
+					for _, k := range []string{"token", "p", "password"} {
+						if q.Has(k) {
+							q.Set(k, "REDACTED")
+						}
+					}
+					u.RawQuery = q.Encode()
+					path = u.String()
+				} else {
+					path = path[:i] + "?[redacted]"
+				}
+			}
+			return fmt.Sprintf("[GIN] %3d | %13v | %15s | %-7s %s\n",
+				p.StatusCode, p.Latency, p.ClientIP, p.Method, path)
+		},
+	}))
 
 	r.Use(func(c *gin.Context) {
 		c.Header("Access-Control-Allow-Origin", "*")
 		c.Header("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 		c.Header("Access-Control-Allow-Headers", "Authorization, Content-Type, Upload-Offset")
+		// Stop browsers MIME-sniffing served file bytes into an executable type.
+		c.Header("X-Content-Type-Options", "nosniff")
 		if c.Request.Method == "OPTIONS" {
 			c.AbortWithStatus(http.StatusNoContent)
 			return
@@ -3782,8 +3906,8 @@ func main() {
 		}
 		c.JSON(http.StatusOK, gin.H{"appName": name})
 	})
-	r.POST("/api/login", handleLogin)
-	r.POST("/api/register", handleRegister)
+	r.POST("/api/login", authRateLimit(), handleLogin)
+	r.POST("/api/register", authRateLimit(), handleRegister)
 	r.GET("/api/public/share/:id", handlePublicShare)
 	r.GET("/api/public/raw/:id", handlePublicRaw)
 	r.GET("/api/public/transcode/:id", handlePublicTranscode)
