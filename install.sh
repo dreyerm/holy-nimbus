@@ -12,7 +12,7 @@ NC='\033[0m'
 # ── Banner ───────────────────────────────────────────────────────────────────
 echo ""
 echo -e "${BLUE}${BOLD}╔═════════════════════════════════════╗${NC}"
-echo -e "${BLUE}${BOLD}║   Personal Data Cloud  — Setup      ║${NC}"
+echo -e "${BLUE}${BOLD}║       Holy Nimbus  — Setup          ║${NC}"
 echo -e "${BLUE}${BOLD}╚═════════════════════════════════════╝${NC}"
 echo ""
 
@@ -62,8 +62,8 @@ echo ""
 echo -e "${BOLD}Let's configure your instance.${NC}"
 echo ""
 
-read -rp "App name        [Personal Data Cloud]: " APP_NAME </dev/tty
-APP_NAME="${APP_NAME:-Personal Data Cloud}"
+read -rp "App name        [Holy Nimbus]: " APP_NAME </dev/tty
+APP_NAME="${APP_NAME:-Holy Nimbus}"
 
 read -rp "Port            [80]: " PORT </dev/tty
 PORT="${PORT:-80}"
@@ -104,7 +104,7 @@ if [ ! -f docker-compose.yml ]; then
   echo ""
   echo "Downloading docker-compose.yml..."
   curl -fsSL \
-    "https://raw.githubusercontent.com/dreyerm/personal-data-cloud/main/docker-compose.yml" \
+    "https://raw.githubusercontent.com/dreyerm/holy-nimbus/main/docker-compose.yml" \
     -o docker-compose.yml
   echo -e "${GREEN}✓ docker-compose.yml downloaded${NC}"
 fi

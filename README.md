@@ -1,4 +1,4 @@
-# Personal Data Cloud
+# Holy Nimbus
 
 A self-hosted, private cloud file storage application. Store, share, and manage your files on your own server — no subscriptions, no third-party access.
 
@@ -11,7 +11,7 @@ A self-hosted, private cloud file storage application. Store, share, and manage 
 Run the interactive setup script on your server:
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/dreyerm/personal-data-cloud/main/install.sh | bash
+curl -fsSL https://raw.githubusercontent.com/dreyerm/holy-nimbus/main/install.sh | bash
 ```
 
 The script will ask you a few questions (app name, port, storage path), generate a secure secret key, and start everything with Docker Compose.
@@ -23,8 +23,8 @@ The script will ask you a few questions (app name, port, storage path), generate
 **1. Download the compose file and example config:**
 
 ```bash
-curl -fsSL https://raw.githubusercontent.com/dreyerm/personal-data-cloud/main/docker-compose.yml -o docker-compose.yml
-curl -fsSL https://raw.githubusercontent.com/dreyerm/personal-data-cloud/main/.env.example -o .env
+curl -fsSL https://raw.githubusercontent.com/dreyerm/holy-nimbus/main/docker-compose.yml -o docker-compose.yml
+curl -fsSL https://raw.githubusercontent.com/dreyerm/holy-nimbus/main/.env.example -o .env
 ```
 
 **2. Edit `.env`:**
@@ -76,7 +76,7 @@ If you are using a separate disk or NAS share, mount it at the OS level first, t
 
 ## Reverse proxy / HTTPS
 
-Personal Data Cloud ships with a **built-in nginx container** that handles all internal routing (`/api/`, `/webdav/`, and the frontend). When you put an external reverse proxy in front of it (Nginx Proxy Manager, Caddy, Traefik, etc.), you only need to proxy all traffic to a single destination — the nginx container's port.
+Holy Nimbus ships with a **built-in nginx container** that handles all internal routing (`/api/`, `/webdav/`, and the frontend). When you put an external reverse proxy in front of it (Nginx Proxy Manager, Caddy, Traefik, etc.), you only need to proxy all traffic to a single destination — the nginx container's port.
 
 **Nginx Proxy Manager example:**
 
@@ -97,7 +97,7 @@ Personal Data Cloud ships with a **built-in nginx container** that handles all i
 
 ### Background
 
-Personal Data Cloud works out of the box on **unprivileged** Proxmox LXCs with `nesting=1` (the standard Proxmox Docker setup), on KVM virtual machines, on VPS providers, and on bare metal. No AppArmor configuration is needed in those environments.
+Holy Nimbus works out of the box on **unprivileged** Proxmox LXCs with `nesting=1` (the standard Proxmox Docker setup), on KVM virtual machines, on VPS providers, and on bare metal. No AppArmor configuration is needed in those environments.
 
 **Privileged** LXCs are a special case. They are typically used when a container needs direct hardware access — GPU passthrough, USB devices, special kernel interfaces — that an unprivileged container cannot provide. In a privileged LXC, Docker cannot load or apply AppArmor profiles because the container shares the host's AppArmor namespace but does not have the kernel-level policy admin capability (`CAP_MAC_ADMIN`) required to manage it. Any attempt to start a new Docker container fails with:
 
@@ -151,19 +151,19 @@ Add the following to **each service** in your `docker-compose.yml`:
 ```yaml
 services:
   backend:
-    image: dreyerm/personal-data-cloud-backend:latest
+    image: dreyerm/holy-nimbus-backend:latest
     security_opt:
       - apparmor=unconfined
     # ... rest of config
 
   frontend:
-    image: dreyerm/personal-data-cloud-frontend:latest
+    image: dreyerm/holy-nimbus-frontend:latest
     security_opt:
       - apparmor=unconfined
     # ... rest of config
 
   nginx:
-    image: dreyerm/personal-data-cloud-nginx:latest
+    image: dreyerm/holy-nimbus-nginx:latest
     security_opt:
       - apparmor=unconfined
     # ... rest of config
@@ -195,7 +195,7 @@ docker compose up -d
 | Variable | Required | Default | Description |
 |---|---|---|---|
 | `SECRET_KEY` | ✅ | — | JWT signing secret. Generate with `openssl rand -hex 32` |
-| `APP_NAME` | | `Personal Data Cloud` | Display name shown in the UI and mobile app |
+| `APP_NAME` | | `Holy Nimbus` | Display name shown in the UI and mobile app |
 | `DATA_DIR` | | `./data` | Host path for file storage |
 | `PORT` | | `80` | Host port the app listens on |
 
@@ -229,8 +229,8 @@ Builds and pushes Docker images automatically on every push to `main` (tagged `l
 ## Building from source
 
 ```bash
-git clone https://github.com/dreyerm/personal-data-cloud.git
-cd personal-data-cloud
+git clone https://github.com/dreyerm/holy-nimbus.git
+cd holy-nimbus
 cp .env.example .env
 # edit .env
 docker compose up --build -d

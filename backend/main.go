@@ -2418,7 +2418,7 @@ func handleTOTPSetup(c *gin.Context) {
 	mu.RUnlock()
 
 	key, err := totp.Generate(totp.GenerateOpts{
-		Issuer:      "HolyCloud",
+		Issuer:      "Holy Nimbus",
 		AccountName: username,
 	})
 	if err != nil {
@@ -3566,13 +3566,13 @@ func makeWebDAVHandler() http.Handler {
 	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
 		username, password, ok := r.BasicAuth()
 		if !ok || !strings.HasPrefix(password, "hc_") {
-			w.Header().Set("WWW-Authenticate", `Basic realm="HolyCloud WebDAV"`)
+			w.Header().Set("WWW-Authenticate", `Basic realm="Holy Nimbus WebDAV"`)
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
 		userID, _, tokenOk := lookupAPIToken(password)
 		if !tokenOk {
-			w.Header().Set("WWW-Authenticate", `Basic realm="HolyCloud WebDAV"`)
+			w.Header().Set("WWW-Authenticate", `Basic realm="Holy Nimbus WebDAV"`)
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
@@ -3581,7 +3581,7 @@ func makeWebDAVHandler() http.Handler {
 		u := getUserByID(userID)
 		mu.RUnlock()
 		if u == nil || u.Username != username {
-			w.Header().Set("WWW-Authenticate", `Basic realm="HolyCloud WebDAV"`)
+			w.Header().Set("WWW-Authenticate", `Basic realm="Holy Nimbus WebDAV"`)
 			http.Error(w, "Unauthorized", http.StatusUnauthorized)
 			return
 		}
@@ -3902,7 +3902,7 @@ func main() {
 	r.GET("/api/config", func(c *gin.Context) {
 		name := os.Getenv("APP_NAME")
 		if name == "" {
-			name = "Personal Data Cloud"
+			name = "Holy Nimbus"
 		}
 		c.JSON(http.StatusOK, gin.H{"appName": name})
 	})
@@ -3988,6 +3988,6 @@ func main() {
 	mux := http.NewServeMux()
 	mux.Handle("/webdav/", makeWebDAVHandler())
 	mux.Handle("/", r)
-	log.Printf("Personal Data Cloud backend starting on %s", port)
+	log.Printf("Holy Nimbus backend starting on %s", port)
 	log.Fatal(http.ListenAndServe(port, mux))
 }

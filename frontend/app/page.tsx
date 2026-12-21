@@ -108,7 +108,7 @@ export default function Home() {
   const [showProfileModal, setShowProfileModal] = useState(false);
   const [profileModalTab, setProfileModalTab] = useState<'profile' | 'security' | 'appearance'>('profile');
   const [showDuplicatesModal, setShowDuplicatesModal] = useState(false);
-  const [appName, setAppName] = useState('Personal Data Cloud');
+  const [appName, setAppName] = useState('Holy Nimbus');
   const [profileUsername, setProfileUsername] = useState('');
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [showProfileMenu, setShowProfileMenu] = useState(false);

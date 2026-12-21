@@ -1,7 +1,7 @@
 {
     "id": "/",
-    "name": "Personal Data Cloud",
-    "short_name": "PDCloud",
+    "name": "Holy Nimbus",
+    "short_name": "Nimbus",
     "description": "Secure Private Cloud Storage",
     "start_url": "/",
     "scope": "/",

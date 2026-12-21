@@ -1,13 +1,13 @@
 services:
   backend:
-    image: dreyerm/personal-data-cloud-backend:latest
+    image: dreyerm/holy-nimbus-backend:latest
     restart: unless-stopped
     volumes:
       - ${DATA_DIR:-./data}:/app/data
     environment:
       - GIN_MODE=release
       - SECRET_KEY=${SECRET_KEY:?SECRET_KEY must be set in .env}
-      - APP_NAME=${APP_NAME:-Personal Data Cloud}
+      - APP_NAME=${APP_NAME:-Holy Nimbus}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/health"]
       interval: 30s
@@ -16,7 +16,7 @@ services:
       start_period: 10s
 
   frontend:
-    image: dreyerm/personal-data-cloud-frontend:latest
+    image: dreyerm/holy-nimbus-frontend:latest
     restart: unless-stopped
     environment:
       - NODE_ENV=production
@@ -29,7 +29,7 @@ services:
       start_period: 30s
 
   nginx:
-    image: dreyerm/personal-data-cloud-nginx:latest
+    image: dreyerm/holy-nimbus-nginx:latest
     restart: unless-stopped
     ports:
       - "${PORT:-80}:80"
