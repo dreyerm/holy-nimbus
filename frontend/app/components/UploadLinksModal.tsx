@@ -230,13 +230,17 @@ export default function UploadLinksModal({ token, onClose }: Props) {
                             </div>
                         ) : shareLinks.map(s => {
                             const { text: expiryText, color: expiryColor } = daysLeft(s.expiresAt);
+                            const parts = s.filePath ? s.filePath.split('/') : [];
+                            const fileName = parts.length > 0 ? parts[parts.length - 1] : 'Home';
+                            const parentFolder = parts.length > 1 ? parts[parts.length - 2] : parts.length === 1 ? 'Home' : null;
                             return (
                                 <div key={s.id} className="glass rounded-xl px-4 py-3 space-y-2">
                                     <div className="flex items-center gap-2">
                                         <Link2 size={13} className="text-slate-500 shrink-0" />
-                                        <span className="flex-1 text-sm text-white font-medium truncate min-w-0" title={s.filePath}>
-                                            {s.filePath || 'Home'}
-                                        </span>
+                                        <div className="flex-1 min-w-0">
+                                            <p className="text-sm text-white font-medium truncate" title={s.filePath}>{fileName}</p>
+                                            {parentFolder && <p className="text-xs text-slate-500 truncate">{parentFolder}</p>}
+                                        </div>
                                         {s.hasPassword && (
                                             <span title="Password protected">
                                                 <Lock size={12} className="text-amber-400 shrink-0" />
