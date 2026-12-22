@@ -45,21 +45,28 @@ export const THEMES: { id: Theme; name: string; bg: string; grad: string; glass:
 interface ThemeContextValue {
     theme: Theme;
     setTheme: (t: Theme) => void;
+    colorfulIcons: boolean;
+    setColorfulIcons: (v: boolean) => void;
 }
 
 const ThemeContext = createContext<ThemeContextValue>({
     theme: 'midnight',
     setTheme: () => {},
+    colorfulIcons: true,
+    setColorfulIcons: () => {},
 });
 
 export function ThemeProvider({ children }: { children: React.ReactNode }) {
     const [theme, setThemeState] = useState<Theme>('midnight');
+    const [colorfulIcons, setColorfulIconsState] = useState(true);
 
     useEffect(() => {
         const stored = localStorage.getItem('hc-theme') as Theme | null;
         if (stored && THEMES.some(t => t.id === stored)) {
             setThemeState(stored);
         }
+        const storedIcons = localStorage.getItem('hc-colorful-icons');
+        if (storedIcons !== null) setColorfulIconsState(storedIcons !== 'false');
     }, []);
 
     const setTheme = (t: Theme) => {
@@ -68,8 +75,13 @@ export function ThemeProvider({ children }: { children: React.ReactNode }) {
         document.documentElement.setAttribute('data-theme', t);
     };
 
+    const setColorfulIcons = (v: boolean) => {
+        setColorfulIconsState(v);
+        localStorage.setItem('hc-colorful-icons', String(v));
+    };
+
     return (
-        <ThemeContext.Provider value={{ theme, setTheme }}>
+        <ThemeContext.Provider value={{ theme, setTheme, colorfulIcons, setColorfulIcons }}>
             {children}
         </ThemeContext.Provider>
     );

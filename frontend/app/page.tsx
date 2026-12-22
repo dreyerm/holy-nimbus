@@ -870,7 +870,7 @@ export default function Home() {
             onClick={() => navigateTo("")}
             className="flex items-center gap-3 cursor-pointer select-none group w-fit"
           >
-            <img src="/monochrome-512x512.png" alt="" className="w-9 h-9 logo-mark transition-opacity group-hover:opacity-100" aria-hidden="true" />
+            <img src="/nimbus-logo.jpg" alt="" className="w-9 h-9 logo-mark rounded-full transition-opacity group-hover:opacity-100" aria-hidden="true" />
             <h1 className="text-3xl md:text-4xl font-bold text-white tracking-tight group-hover:text-blue-400 transition-colors">
               {appName}
             </h1>

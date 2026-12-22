@@ -225,14 +225,12 @@ select.glass-input option {
   color: var(--select-option-color);
 }
 
-/* ─── Logo: white on transparent by default; inverted for Snow light mode ─── */
+/* ─── Logo mark ─── */
 .logo-mark {
-  filter: brightness(0) invert(1);
-  opacity: 0.9;
+  opacity: 0.92;
 }
 [data-theme="snow"] .logo-mark {
-  filter: brightness(0);
-  opacity: 0.75;
+  opacity: 0.85;
 }
 
 /* ─── Snow: shadows replace blur depth cues on white background ─── */

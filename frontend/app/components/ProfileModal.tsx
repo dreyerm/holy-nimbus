@@ -27,7 +27,7 @@ interface APIToken {
 }
 
 export default function ProfileModal({ token, username, initialTab = 'profile', onClose, onUsernameChange, onAvatarChange }: Props) {
-    const { theme, setTheme } = useTheme();
+    const { theme, setTheme, colorfulIcons, setColorfulIcons } = useTheme();
     const [activeTab, setActiveTab] = useState<'profile' | 'security' | 'appearance'>(initialTab);
 
     // Avatar state
@@ -510,34 +510,49 @@ Password: hc_... (your API token)`}</pre>
 
                     {/* ── Appearance Tab ── */}
                     {activeTab === 'appearance' && (
-                        <div className="space-y-4">
-                            <p className="text-slate-400 text-sm">Choose a visual theme for your interface.</p>
+                        <div className="space-y-6">
+                            <div className="space-y-4">
+                                <p className="text-slate-400 text-sm">Choose a visual theme for your interface.</p>
                             <div className="grid grid-cols-2 gap-3">
-                                {THEMES.map(t => (
-                                    <button
-                                        key={t.id}
-                                        onClick={() => setTheme(t.id)}
-                                        className={`relative rounded-2xl overflow-hidden transition-all border-2 ${theme === t.id ? 'border-blue-500 shadow-[0_0_16px_rgba(59,130,246,0.30)]' : 'border-transparent hover:border-white/20'}`}>
-                                        {/* Mini preview */}
-                                        <div className="h-20 flex flex-col items-stretch justify-start p-2.5 gap-1.5" style={{ background: t.grad }}>
-                                            {/* Fake glass card */}
-                                            <div className="rounded-lg flex-1 flex items-center gap-1.5 px-2" style={{ background: t.glass, border: '1px solid rgba(255,255,255,0.10)' }}>
-                                                <div className="w-2 h-2 rounded-full" style={{ background: t.id === 'snow' ? '#94a3b8' : 'rgba(255,255,255,0.25)' }} />
-                                                <div className="flex-1 h-1 rounded-full" style={{ background: t.id === 'snow' ? '#cbd5e1' : 'rgba(255,255,255,0.12)' }} />
+                                    {THEMES.map(t => (
+                                        <button
+                                            key={t.id}
+                                            onClick={() => setTheme(t.id)}
+                                            className={`relative rounded-2xl overflow-hidden transition-all border-2 ${theme === t.id ? 'border-blue-500 shadow-[0_0_16px_rgba(59,130,246,0.30)]' : 'border-transparent hover:border-white/20'}`}>
+                                            {/* Mini preview */}
+                                            <div className="h-14 flex flex-col items-stretch justify-start p-2 gap-1.5" style={{ background: t.grad }}>
+                                                {/* Fake glass card */}
+                                                <div className="rounded-lg flex-1 flex items-center gap-1.5 px-2" style={{ background: t.glass, border: '1px solid rgba(255,255,255,0.10)' }}>
+                                                    <div className="w-2 h-2 rounded-full" style={{ background: t.id === 'snow' ? '#94a3b8' : 'rgba(255,255,255,0.25)' }} />
+                                                    <div className="flex-1 h-1 rounded-full" style={{ background: t.id === 'snow' ? '#cbd5e1' : 'rgba(255,255,255,0.12)' }} />
+                                                </div>
+                                                <div className="rounded-lg h-3 px-2 flex items-center gap-1" style={{ background: t.glass, border: '1px solid rgba(255,255,255,0.08)' }}>
+                                                    <div className="w-8 h-0.5 rounded-full" style={{ background: t.id === 'snow' ? '#94a3b8' : 'rgba(255,255,255,0.15)' }} />
+                                                </div>
                                             </div>
-                                            <div className="rounded-lg h-3 px-2 flex items-center gap-1" style={{ background: t.glass, border: '1px solid rgba(255,255,255,0.08)' }}>
-                                                <div className="w-8 h-0.5 rounded-full" style={{ background: t.id === 'snow' ? '#94a3b8' : 'rgba(255,255,255,0.15)' }} />
+                                            {/* Label row */}
+                                            <div className="glass px-3 py-2 flex items-center justify-between">
+                                                <span className="text-xs font-semibold text-white">{t.name}</span>
+                                                {theme === t.id && (
+                                                    <CheckCircle2 size={14} className="text-blue-400" />
+                                                )}
                                             </div>
-                                        </div>
-                                        {/* Label row */}
-                                        <div className="glass px-3 py-2 flex items-center justify-between">
-                                            <span className="text-xs font-semibold text-white">{t.name}</span>
-                                            {theme === t.id && (
-                                                <CheckCircle2 size={14} className="text-blue-400" />
-                                            )}
-                                        </div>
-                                    </button>
-                                ))}
+                                        </button>
+                                    ))}
+                                </div>
+                            </div>
+                            <div className="glass rounded-2xl p-4">
+                                <button
+                                    onClick={() => setColorfulIcons(!colorfulIcons)}
+                                    className="w-full flex items-center justify-between gap-3">
+                                    <div>
+                                        <p className="text-sm font-semibold text-white text-left">Colorful file icons</p>
+                                        <p className="text-xs text-slate-500 text-left mt-0.5">Show folder and file icons in distinct colors</p>
+                                    </div>
+                                    <div className={`relative shrink-0 w-11 h-6 rounded-full transition-colors ${colorfulIcons ? 'bg-blue-600' : 'bg-white/[0.08]'}`}>
+                                        <div className={`absolute top-0.5 w-5 h-5 bg-white rounded-full shadow transition-transform ${colorfulIcons ? 'translate-x-5' : 'translate-x-0.5'}`} />
+                                    </div>
+                                </button>
                             </div>
                         </div>
                     )}

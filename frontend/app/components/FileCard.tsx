@@ -17,6 +17,7 @@ import {
     FolderInput,
 } from 'lucide-react';
 import { FileItem } from '../types';
+import { useTheme } from '../theme-provider';
 
 const TAG_COLORS = [
     'bg-blue-500/20 text-blue-300 border border-blue-500/30',
@@ -67,6 +68,7 @@ export default function FileCard({
     const [showTagEditor, setShowTagEditor] = useState(false);
     const [tagInput, setTagInput] = useState('');
     const tagEditorRef = useRef<HTMLDivElement>(null);
+    const { colorfulIcons } = useTheme();
 
     useEffect(() => {
         if (!showTagEditor) return;
@@ -115,11 +117,11 @@ export default function FileCard({
         if (item.isDir) {
             if (item.isShared) return (
                 <div className="relative">
-                    <Folder className="text-cyan-400" size={viewMode === 'grid' ? 44 : 22} />
-                    <Users size={10} className="absolute -bottom-0.5 -right-0.5 text-cyan-300" />
+                    <Folder className={colorfulIcons ? "text-cyan-400" : "text-slate-400"} size={viewMode === 'grid' ? 44 : 22} />
+                    <Users size={10} className={`absolute -bottom-0.5 -right-0.5 ${colorfulIcons ? "text-cyan-300" : "text-slate-500"}`} />
                 </div>
             );
-            return <Folder className="text-amber-400" size={viewMode === 'grid' ? 44 : 22} />;
+            return <Folder className={colorfulIcons ? "text-amber-400" : "text-slate-400"} size={viewMode === 'grid' ? 44 : 22} />;
         }
         if (isImage(item.name)) {
             const thumbUrl = `/api/files/thumb?path=${encodeURIComponent(getThumbPath())}&token=${token}`;
@@ -128,14 +130,14 @@ export default function FileCard({
         if (isVideo(item.name)) {
             const thumbUrl = `/api/files/thumb?path=${encodeURIComponent(getThumbPath())}&token=${token}`;
             if (!thumbFailed) return <img src={thumbUrl} alt={item.name} className="w-full h-full object-cover" onError={() => setThumbFailed(true)} />;
-            return <Film className="text-purple-400/70" size={viewMode === 'grid' ? 44 : 22} />;
+            return <Film className={colorfulIcons ? "text-purple-400/70" : "text-slate-400/70"} size={viewMode === 'grid' ? 44 : 22} />;
         }
         if (isAudio(item.name)) {
             const thumbUrl = `/api/files/thumb?path=${encodeURIComponent(getThumbPath())}&token=${token}`;
             if (!thumbFailed) return <img src={thumbUrl} alt={item.name} className="w-full h-full object-cover" onError={() => setThumbFailed(true)} />;
-            return <div className="bg-blue-500/15 p-4 rounded-2xl text-blue-400"><Music size={28} /></div>;
+            return <div className={`${colorfulIcons ? "bg-blue-500/15 text-blue-400" : "bg-slate-500/15 text-slate-400"} p-4 rounded-2xl`}><Music size={28} /></div>;
         }
-        return <FileIcon className="text-blue-400/70" size={viewMode === 'grid' ? 44 : 22} />;
+        return <FileIcon className={colorfulIcons ? "text-blue-400/70" : "text-slate-400/70"} size={viewMode === 'grid' ? 44 : 22} />;
     };
 
     const fileTags = item.tags ?? [];
@@ -218,7 +220,7 @@ export default function FileCard({
                         <div className="min-w-0 flex-1">
                             <span title={item.name} className="font-medium text-white block truncate text-sm">{item.name}</span>
                             <div className="flex gap-2 items-center mt-0.5 flex-wrap">
-                                <span className="text-slate-600 text-xs">{item.isDir ? 'Folder' : formatFileSize(item.size)}</span>
+                                <span className="text-slate-600 text-xs">{item.isDir ? null : formatFileSize(item.size)}</span>
                                 {item.isShared && (
                                     <span className="text-cyan-400 text-[10px] font-medium bg-cyan-500/10 border border-cyan-500/20 px-1.5 py-0.5 rounded-md">
                                         {item.sharedOwner}
@@ -302,7 +304,7 @@ export default function FileCard({
                     </p>
                 )}
                 <div className="flex justify-between items-center mt-1.5 relative">
-                    <span className="text-slate-600 text-[10px]">{item.isDir ? (item.isShared ? `Shared by ${item.sharedOwner}` : 'Folder') : formatFileSize(item.size)}</span>
+                    <span className="text-slate-600 text-[10px]">{item.isDir ? (item.isShared ? `Shared by ${item.sharedOwner}` : null) : formatFileSize(item.size)}</span>
                     <div className="flex gap-0.5 opacity-0 group-hover:opacity-100 [@media(hover:none)]:opacity-100 transition-opacity">
                         {showTagEditor && <TagEditorPopover />}
                         {onAddTag && (
