@@ -866,10 +866,15 @@ export default function Home() {
         {/* Header */}
         <header className="flex flex-col md:flex-row justify-between items-start md:items-center gap-6 mb-8">
           <div>
-            <h1 onClick={() => navigateTo("")}
-              className="text-3xl md:text-4xl font-bold text-white tracking-tight cursor-pointer hover:text-blue-400 transition-colors select-none">
+          <div
+            onClick={() => navigateTo("")}
+            className="flex items-center gap-3 cursor-pointer select-none group w-fit"
+          >
+            <img src="/monochrome-512x512.png" alt="" className="w-9 h-9 logo-mark transition-opacity group-hover:opacity-100" aria-hidden="true" />
+            <h1 className="text-3xl md:text-4xl font-bold text-white tracking-tight group-hover:text-blue-400 transition-colors">
               {appName}
             </h1>
+          </div>
             {storage && (
               <div className="mt-4 w-full md:w-80 space-y-2">
                 <div className="h-[3px] w-full bg-white/[0.06] rounded-full overflow-hidden">

@@ -225,6 +225,16 @@ select.glass-input option {
   color: var(--select-option-color);
 }
 
+/* ─── Logo: white on transparent by default; inverted for Snow light mode ─── */
+.logo-mark {
+  filter: brightness(0) invert(1);
+  opacity: 0.9;
+}
+[data-theme="snow"] .logo-mark {
+  filter: brightness(0);
+  opacity: 0.75;
+}
+
 /* ─── Snow: shadows replace blur depth cues on white background ─── */
 [data-theme="snow"] .glass {
   box-shadow: 0 1px 8px rgba(0, 0, 0, 0.04);
