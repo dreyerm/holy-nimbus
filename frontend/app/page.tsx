@@ -2001,9 +2001,21 @@ function SharePreviewPage({ shareId }: { shareId: string }) {
     if (fileType === '.pdf') return <iframe src={`${rawUrl}#toolbar=0`} className="w-full h-[70vh]" title="PDF" />;
     if (['.mp4', '.webm', '.mov', '.mkv', '.avi', '.m4v', '.wmv', '.3gp', '.flv'].includes(fileType))
       return <video controls autoPlay className="max-w-full max-h-[70vh]"><source src={videoSrc} /></video>;
-    if (['.mp3', '.wav', '.m4a', '.ogg'].includes(fileType))
+    if (['.mp3', '.wav', '.m4a', '.ogg', '.flac', '.aac', '.opus', '.oga'].includes(fileType))
       return <div className="p-20"><audio controls autoPlay className="w-80"><source src={rawUrl} /></audio></div>;
-    return <img src={rawUrl} className="max-w-full max-h-[70vh] object-contain" alt="" />;
+    if (['.jpg', '.jpeg', '.png', '.gif', '.webp', '.svg', '.bmp', '.avif'].includes(fileType))
+      return <img src={rawUrl} className="max-w-full max-h-[70vh] object-contain" alt={data.name} />;
+    // Unknown type: don't try to render it as an image (shows nothing) — offer a download.
+    return (
+      <div className="text-center text-white p-16">
+        <FileIcon className="w-20 h-20 mx-auto mb-6 text-slate-700" />
+        <p className="mb-2 font-semibold">{data.name}</p>
+        <p className="text-slate-500 text-xs mb-8">No preview available for this file type</p>
+        <a href={rawUrl} download={data.name} className="bg-blue-600 px-8 py-4 rounded-2xl font-semibold inline-flex items-center gap-2 hover:bg-blue-700 transition-all">
+          <Download size={17} /> Download
+        </a>
+      </div>
+    );
   };
 
   return (
