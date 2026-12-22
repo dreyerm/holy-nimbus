@@ -1,6 +1,7 @@
 services:
   backend:
     image: dreyerm/holy-nimbus-backend:latest
+    pull_policy: always
     restart: unless-stopped
     volumes:
       - ${DATA_DIR:-./data}:/app/data
@@ -17,6 +18,7 @@ services:
 
   frontend:
     image: dreyerm/holy-nimbus-frontend:latest
+    pull_policy: always
     restart: unless-stopped
     environment:
       - NODE_ENV=production
@@ -30,6 +32,7 @@ services:
 
   nginx:
     image: dreyerm/holy-nimbus-nginx:latest
+    pull_policy: always
     restart: unless-stopped
     ports:
       - "${PORT:-80}:80"
