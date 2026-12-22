@@ -681,7 +681,7 @@ export default function Home() {
   }, [showProfileMenu]);
 
   if (activeUploadLinkId) return <UploadLinkPage id={activeUploadLinkId} />;
-  if (activeShareId) return <SharePreviewPage shareId={activeShareId} />;
+  if (activeShareId) return <SharePreviewPage shareId={activeShareId} appName={appName} />;
 
   if (!token && !loading) {
     return (
@@ -1699,7 +1699,7 @@ export default function Home() {
   );
 }
 
-function SharePreviewPage({ shareId }: { shareId: string }) {
+function SharePreviewPage({ shareId, appName }: { shareId: string; appName: string }) {
   const [data, setData] = useState<any>(null);
   const [error, setError] = useState<string | null>(null);
   const [password, setPassword] = useState("");
