@@ -10,7 +10,7 @@ services:
     environment:
       - GIN_MODE=release
       - DEMO_MODE=true
-      - DEMO_TOTAL_CAP_MB=100
+      - DEMO_TOTAL_CAP_MB=2500
       - SECRET_KEY=${SECRET_KEY:?SECRET_KEY must be set}
       - APP_NAME=${APP_NAME:-Holy Nimbus}
     healthcheck:
