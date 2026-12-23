@@ -185,6 +185,7 @@ var (
 	webdavLocks sync.Map // userID → webdav.LockSystem
 
 	demoMode bool
+	demoCap  int64 // total bytes allowed across all demo users; 0 = unlimited
 )
 
 // ── Database ──────────────────────────────────────────────────────────────────
@@ -758,6 +759,24 @@ func getUserStorageUsage(userID string) (active int64, trash int64) {
 		return nil
 	})
 	return
+}
+
+func demoInstanceFull() bool {
+	if !demoMode || demoCap <= 0 {
+		return false
+	}
+	var total int64
+	mu.RLock()
+	ids := make([]string, len(users))
+	for i, u := range users {
+		ids[i] = u.ID
+	}
+	mu.RUnlock()
+	for _, id := range ids {
+		active, _ := getUserStorageUsage(id)
+		total += active
+	}
+	return total >= demoCap
 }
 
 func getSafePath(userID, rel string) (string, error) {
@@ -1670,6 +1689,10 @@ func handleUpload(c *gin.Context) {
 	if user.StorageLimit > 0 && active >= user.StorageLimit {
 		addLog(user.Username, "UPLOAD_BLOCKED", "error", "Quota exceeded")
 		c.JSON(http.StatusForbidden, gin.H{"error": "Storage quota exceeded."})
+		return
+	}
+	if demoInstanceFull() {
+		c.JSON(http.StatusInsufficientStorage, gin.H{"error": "Demo storage is full. Please try again later."})
 		return
 	}
 
@@ -2973,6 +2996,10 @@ func handleUploadBegin(c *gin.Context) {
 		c.JSON(http.StatusForbidden, gin.H{"error": "Storage quota exceeded"})
 		return
 	}
+	if demoInstanceFull() {
+		c.JSON(http.StatusInsufficientStorage, gin.H{"error": "Demo storage is full. Please try again later."})
+		return
+	}
 
 	uploadID := generateID()
 	tmpPath := filepath.Join(uploadsDir, uploadID+".tmp")
@@ -3967,6 +3994,13 @@ func initSecrets() {
 
 func main() {
 	demoMode = os.Getenv("DEMO_MODE") == "true"
+	if demoMode {
+		capMB, _ := strconv.ParseInt(os.Getenv("DEMO_TOTAL_CAP_MB"), 10, 64)
+		if capMB <= 0 {
+			capMB = 100
+		}
+		demoCap = capMB * 1024 * 1024
+	}
 	initSecrets()
 	os.MkdirAll(filepath.Join(dataDir, "files"), 0755)
 	os.MkdirAll(thumbsDir, 0755)
