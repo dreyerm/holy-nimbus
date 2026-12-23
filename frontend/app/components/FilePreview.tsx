@@ -125,7 +125,7 @@ export default function FilePreview({ item, onClose, getFileUrl, onNext, onPrev,
     const videoSrc = needsTranscode
         ? getFileUrl(item).replace('/files/raw?', '/files/transcode?')
         : getFileUrl(item);
-    const isAudio = ['mp3', 'wav', 'ogg', 'm4a'].includes(ext);
+    const isAudio = ['mp3', 'wav', 'ogg', 'm4a', 'flac', 'aac', 'opus'].includes(ext);
     const isPDF = ext === 'pdf';
 
     const handleSave = async () => {
