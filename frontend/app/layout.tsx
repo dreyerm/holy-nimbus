@@ -10,7 +10,6 @@ const font = Plus_Jakarta_Sans({
 export const metadata = {
   title: 'Holy Nimbus | Secure File Vault',
   description: 'High-speed private cloud storage',
-  manifest: '/manifest.json',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
