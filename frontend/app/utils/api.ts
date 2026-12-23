@@ -271,8 +271,9 @@ export const api = {
             headers: getHeaders(token),
             body: JSON.stringify({ destPath, label, expiryDays, password: password || '', maxFileMB: maxFileMB || 0 }),
         });
-        if (!res.ok) throw new Error('Failed to create upload link');
-        return res.json();
+        const data = await res.json();
+        if (!res.ok) throw new Error(data.error || 'Failed to create upload link');
+        return data;
     },
 
     deleteUploadLink: async (token: string, id: string): Promise<boolean> => {
