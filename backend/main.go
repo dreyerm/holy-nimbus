@@ -49,15 +49,16 @@ const (
 // ── Data Models ───────────────────────────────────────────────────────────────
 
 type User struct {
-	ID           string `json:"id"`
-	Username     string `json:"username"`
-	PasswordHash string `json:"passwordHash"`
-	IsAdmin      bool   `json:"isAdmin"`
-	IsApproved   bool   `json:"isApproved"`
-	StorageLimit int64  `json:"storageLimit"`
-	TOTPSecret   string `json:"totpSecret,omitempty"`
-	TOTPEnabled  bool   `json:"totpEnabled"`
-	AvatarPath   string `json:"avatarPath,omitempty"`
+	ID            string `json:"id"`
+	Username      string `json:"username"`
+	PasswordHash  string `json:"passwordHash"`
+	IsAdmin       bool   `json:"isAdmin"`
+	IsApproved    bool   `json:"isApproved"`
+	StorageLimit  int64  `json:"storageLimit"`
+	TOTPSecret    string `json:"totpSecret,omitempty"`
+	TOTPEnabled   bool   `json:"totpEnabled"`
+	AvatarPath    string `json:"avatarPath,omitempty"`
+	DemoExpiresAt int64  `json:"demoExpiresAt,omitempty"`
 }
 
 type UserRecord struct {
@@ -180,8 +181,10 @@ var (
 	apiTokenCache   = map[string]string{} // tokenHash → userID
 	apiTokenCacheMu sync.RWMutex
 
-	sseHubs    sync.Map // userID → *sseHub
+	sseHubs     sync.Map // userID → *sseHub
 	webdavLocks sync.Map // userID → webdav.LockSystem
+
+	demoMode bool
 )
 
 // ── Database ──────────────────────────────────────────────────────────────────
@@ -222,6 +225,7 @@ func initDB() {
 	db.Exec(`ALTER TABLE users ADD COLUMN totp_secret TEXT NOT NULL DEFAULT ''`)
 	db.Exec(`ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0`)
 	db.Exec(`ALTER TABLE users ADD COLUMN avatar_path TEXT NOT NULL DEFAULT ''`)
+	db.Exec(`ALTER TABLE users ADD COLUMN demo_expires_at INTEGER NOT NULL DEFAULT 0`)
 	db.Exec(`ALTER TABLE shares ADD COLUMN access_count INTEGER NOT NULL DEFAULT 0`)
 	db.Exec(`ALTER TABLE shares ADD COLUMN last_accessed_at INTEGER NOT NULL DEFAULT 0`)
 
@@ -432,7 +436,7 @@ func loadUsers() {
 	mu.Lock()
 	defer mu.Unlock()
 
-	rows, err := db.Query("SELECT id, username, password_hash, is_admin, is_approved, storage_limit, COALESCE(totp_secret,''), COALESCE(totp_enabled,0), COALESCE(avatar_path,'') FROM users")
+	rows, err := db.Query("SELECT id, username, password_hash, is_admin, is_approved, storage_limit, COALESCE(totp_secret,''), COALESCE(totp_enabled,0), COALESCE(avatar_path,''), COALESCE(demo_expires_at,0) FROM users")
 	if err != nil {
 		log.Printf("loadUsers: %v", err)
 		return
@@ -441,7 +445,7 @@ func loadUsers() {
 	var result []User
 	for rows.Next() {
 		var u User
-		rows.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.IsAdmin, &u.IsApproved, &u.StorageLimit, &u.TOTPSecret, &u.TOTPEnabled, &u.AvatarPath)
+		rows.Scan(&u.ID, &u.Username, &u.PasswordHash, &u.IsAdmin, &u.IsApproved, &u.StorageLimit, &u.TOTPSecret, &u.TOTPEnabled, &u.AvatarPath, &u.DemoExpiresAt)
 		result = append(result, u)
 	}
 	users = result
@@ -471,8 +475,8 @@ func saveUsers() {
 	tx.Exec("DELETE FROM users")
 	for _, u := range users {
 		tx.Exec(
-			"INSERT INTO users (id, username, password_hash, is_admin, is_approved, storage_limit, totp_secret, totp_enabled, avatar_path) VALUES (?,?,?,?,?,?,?,?,?)",
-			u.ID, u.Username, u.PasswordHash, u.IsAdmin, u.IsApproved, u.StorageLimit, u.TOTPSecret, u.TOTPEnabled, u.AvatarPath,
+			"INSERT INTO users (id, username, password_hash, is_admin, is_approved, storage_limit, totp_secret, totp_enabled, avatar_path, demo_expires_at) VALUES (?,?,?,?,?,?,?,?,?,?)",
+			u.ID, u.Username, u.PasswordHash, u.IsAdmin, u.IsApproved, u.StorageLimit, u.TOTPSecret, u.TOTPEnabled, u.AvatarPath, u.DemoExpiresAt,
 		)
 	}
 	tx.Exec("DELETE FROM shares")
@@ -882,10 +886,14 @@ func authRateLimit() gin.HandlerFunc {
 }
 
 func generateToken(userID string, isAdmin bool) (string, error) {
+	return generateTokenWithDuration(userID, isAdmin, 7*24*time.Hour)
+}
+
+func generateTokenWithDuration(userID string, isAdmin bool, duration time.Duration) (string, error) {
 	claims := jwt.MapClaims{
 		"sub":     userID,
 		"isAdmin": isAdmin,
-		"exp":     time.Now().Add(7 * 24 * time.Hour).Unix(),
+		"exp":     time.Now().Add(duration).Unix(),
 	}
 	t := jwt.NewWithClaims(jwt.SigningMethodHS256, claims)
 	return t.SignedString(jwtSecret)
@@ -1051,6 +1059,59 @@ func startTrashGC() {
 	}()
 }
 
+// ── Demo GC ───────────────────────────────────────────────────────────────────
+
+func startDemoGC() {
+	go func() {
+		cleanupExpiredDemoAccounts()
+		ticker := time.NewTicker(1 * time.Hour)
+		defer ticker.Stop()
+		for range ticker.C {
+			cleanupExpiredDemoAccounts()
+		}
+	}()
+}
+
+func cleanupExpiredDemoAccounts() {
+	now := time.Now().Unix()
+	rows, err := db.Query("SELECT id, username FROM users WHERE demo_expires_at > 0 AND demo_expires_at < ?", now)
+	if err != nil {
+		return
+	}
+	type expiredUser struct{ id, username string }
+	var expired []expiredUser
+	for rows.Next() {
+		var eu expiredUser
+		rows.Scan(&eu.id, &eu.username)
+		expired = append(expired, eu)
+	}
+	rows.Close()
+
+	for _, eu := range expired {
+		os.RemoveAll(filepath.Join(dataDir, "files", eu.id))
+		db.Exec("DELETE FROM users WHERE id=?", eu.id)
+		db.Exec("DELETE FROM shares WHERE user_id=?", eu.id)
+		db.Exec("DELETE FROM file_tags WHERE user_id=?", eu.id)
+		db.Exec("DELETE FROM activity_log WHERE user_id=?", eu.id)
+		db.Exec("DELETE FROM api_tokens WHERE user_id=?", eu.id)
+		db.Exec("DELETE FROM upload_links WHERE user_id=?", eu.id)
+		db.Exec("DELETE FROM folder_shares WHERE owner_id=? OR shared_with_id=?", eu.id, eu.id)
+		db.Exec("DELETE FROM file_content_fts WHERE user_id=?", eu.id)
+		db.Exec("DELETE FROM pending_uploads WHERE user_id=?", eu.id)
+
+		mu.Lock()
+		for i, u := range users {
+			if u.ID == eu.id {
+				users = append(users[:i], users[i+1:]...)
+				break
+			}
+		}
+		mu.Unlock()
+
+		log.Printf("demo: cleaned up expired session %s", eu.username)
+	}
+}
+
 // ── Thumbnail ─────────────────────────────────────────────────────────────────
 
 func getOrCreateThumb(src, userID, relPath string) (string, error) {
@@ -1155,6 +1216,55 @@ func serveFileWithRanges(c *gin.Context, filePath string) {
 
 // ── Route Handlers ────────────────────────────────────────────────────────────
 
+// ── Demo Login ────────────────────────────────────────────────────────────────
+
+func handleDemoLogin(c *gin.Context) {
+	b := make([]byte, 4)
+	rand.Read(b)
+	id := generateID()
+	username := "demo_" + hex.EncodeToString(b)
+
+	pwBytes := make([]byte, 16)
+	rand.Read(pwBytes)
+	hash, err := bcrypt.GenerateFromPassword(pwBytes, bcrypt.DefaultCost)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Demo setup failed"})
+		return
+	}
+
+	const demoStorageLimit = 100 * 1024 * 1024 // 100 MB
+	const demoDuration = 24 * time.Hour
+	expiresAt := time.Now().Add(demoDuration).Unix()
+
+	if err := os.MkdirAll(filepath.Join(dataDir, "files", id), 0755); err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Demo setup failed"})
+		return
+	}
+
+	_, dbErr := db.Exec(
+		"INSERT INTO users (id, username, password_hash, is_admin, is_approved, storage_limit, demo_expires_at) VALUES (?,?,?,0,1,?,?)",
+		id, username, string(hash), demoStorageLimit, expiresAt,
+	)
+	if dbErr != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Demo setup failed"})
+		return
+	}
+
+	u := User{ID: id, Username: username, PasswordHash: string(hash), IsApproved: true, StorageLimit: demoStorageLimit, DemoExpiresAt: expiresAt}
+	mu.Lock()
+	users = append(users, u)
+	mu.Unlock()
+
+	tokenStr, err := generateTokenWithDuration(id, false, demoDuration)
+	if err != nil {
+		c.JSON(http.StatusInternalServerError, gin.H{"error": "Token generation failed"})
+		return
+	}
+
+	addLog(username, "DEMO_LOGIN", "info", "Demo session created")
+	c.JSON(http.StatusOK, gin.H{"token": tokenStr, "isAdmin": false, "demoExpiresAt": expiresAt})
+}
+
 func handleLogin(c *gin.Context) {
 	var body struct {
 		Username string `json:"username"`
@@ -1163,6 +1273,11 @@ func handleLogin(c *gin.Context) {
 	}
 	if err := c.BindJSON(&body); err != nil {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "Invalid request"})
+		return
+	}
+
+	if demoMode && strings.EqualFold(body.Username, "demo") {
+		handleDemoLogin(c)
 		return
 	}
 
@@ -1212,6 +1327,10 @@ func handleLogin(c *gin.Context) {
 }
 
 func handleRegister(c *gin.Context) {
+	if demoMode {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Registration is disabled on the demo instance"})
+		return
+	}
 	var body struct {
 		Username string `json:"username"`
 		Password string `json:"password"`
@@ -3609,6 +3728,9 @@ func handleAdminUsers(c *gin.Context) {
 
 	records := make([]UserRecord, 0, len(users))
 	for _, u := range users {
+		if u.DemoExpiresAt > 0 {
+			continue // hide ephemeral demo accounts from admin view
+		}
 		active, trash := getUserStorageUsage(u.ID)
 		records = append(records, UserRecord{
 			ID:           u.ID,
@@ -3844,6 +3966,7 @@ func initSecrets() {
 }
 
 func main() {
+	demoMode = os.Getenv("DEMO_MODE") == "true"
 	initSecrets()
 	os.MkdirAll(filepath.Join(dataDir, "files"), 0755)
 	os.MkdirAll(thumbsDir, 0755)
@@ -3855,6 +3978,10 @@ func main() {
 	loadAPITokenCache()
 	loadPendingUploads()
 	startTrashGC()
+	if demoMode {
+		startDemoGC()
+		log.Println("demo mode enabled")
+	}
 	go reindexAllFiles()
 
 	gin.SetMode(gin.ReleaseMode)
@@ -3904,7 +4031,7 @@ func main() {
 		if name == "" {
 			name = "Holy Nimbus"
 		}
-		c.JSON(http.StatusOK, gin.H{"appName": name})
+		c.JSON(http.StatusOK, gin.H{"appName": name, "demoMode": demoMode})
 	})
 	r.POST("/api/login", authRateLimit(), handleLogin)
 	r.POST("/api/register", authRateLimit(), handleRegister)

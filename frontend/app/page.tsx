@@ -109,6 +109,7 @@ export default function Home() {
   const [profileModalTab, setProfileModalTab] = useState<'profile' | 'security' | 'appearance'>('profile');
   const [showDuplicatesModal, setShowDuplicatesModal] = useState(false);
   const [appName, setAppName] = useState('Holy Nimbus');
+  const [isDemoMode, setIsDemoMode] = useState(false);
   const [profileUsername, setProfileUsername] = useState('');
   const [profileAvatarUrl, setProfileAvatarUrl] = useState<string | null>(null);
   const [showProfileMenu, setShowProfileMenu] = useState(false);
@@ -137,7 +138,7 @@ export default function Home() {
   useEffect(() => {
     fetch('/api/config')
       .then(r => r.json())
-      .then(d => { if (d.appName) setAppName(d.appName); })
+      .then(d => { if (d.appName) setAppName(d.appName); if (d.demoMode) setIsDemoMode(true); })
       .catch(() => {});
   }, []);
 
@@ -852,6 +853,9 @@ export default function Home() {
                 Request Access
               </button>
             </form>
+            {isDemoMode && (
+              <p className="text-center text-xs text-slate-500 mt-2">Use username <span className="text-slate-300 font-mono">demo</span> with any password to start a trial session.</p>
+            )}
             )}
           </div>
         </div>
@@ -1031,6 +1035,16 @@ export default function Home() {
             </button>
           </div>
         </header>
+
+        {isDemoMode && token && (
+          <div className="mb-6 bg-blue-500/10 border border-blue-500/20 text-blue-300 p-4 rounded-2xl flex items-center gap-3">
+            <span className="text-lg">🧪</span>
+            <div>
+              <p className="text-sm font-semibold">Demo mode</p>
+              <p className="text-xs text-blue-400/70">Your session and all uploaded files will be automatically deleted after 24 hours.</p>
+            </div>
+          </div>
+        )}
 
         {storage?.isLow && (
           <div className="mb-6 bg-red-500/10 border border-red-500/20 text-red-300 p-4 rounded-2xl flex items-center justify-between animate-in slide-in-from-top-4">

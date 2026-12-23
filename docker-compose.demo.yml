@@ -1,0 +1,44 @@
+services:
+  backend:
+    image: dreyerm/holy-nimbus-backend:latest
+    pull_policy: always
+    restart: unless-stopped
+    volumes:
+      - ${DATA_DIR:-./data-demo}:/app/data
+    environment:
+      - GIN_MODE=release
+      - DEMO_MODE=true
+      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY must be set in .env}
+      - APP_NAME=${APP_NAME:-Holy Nimbus}
+    healthcheck:
+      test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/health"]
+      interval: 30s
+      timeout: 10s
+      retries: 3
+      start_period: 10s
+
+  frontend:
+    image: dreyerm/holy-nimbus-frontend:latest
+    pull_policy: always
+    restart: unless-stopped
+    environment:
+      - NODE_ENV=production
+      - HOSTNAME=0.0.0.0
+    healthcheck:
+      test: ["CMD-SHELL", "node -e \"require('http').get('http://localhost:3000/',r=>process.exit(r.statusCode<400?0:1)).on('error',()=>process.exit(1))\""]
+      interval: 15s
+      timeout: 10s
+      retries: 5
+      start_period: 30s
+
+  nginx:
+    image: dreyerm/holy-nimbus-nginx:latest
+    pull_policy: always
+    restart: unless-stopped
+    ports:
+      - "8181:80"
+    depends_on:
+      backend:
+        condition: service_healthy
+      frontend:
+        condition: service_healthy
