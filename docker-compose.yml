@@ -3,23 +3,27 @@ services:
     image: dreyerm/holy-nimbus-backend:latest
     pull_policy: always
     restart: unless-stopped
+    security_opt:
+      - apparmor=unconfined
     volumes:
-      - ${DATA_DIR:-./data}:/app/data
+      - ${DATA_DIR:?DATA_DIR must be set}:/app/data
     environment:
       - GIN_MODE=release
-      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY must be set in .env}
+      - SECRET_KEY=${SECRET_KEY:?SECRET_KEY must be set}
       - APP_NAME=${APP_NAME:-Holy Nimbus}
     healthcheck:
       test: ["CMD", "wget", "-qO-", "http://localhost:8080/api/health"]
-      interval: 30s
+      interval: 15s
       timeout: 10s
-      retries: 3
-      start_period: 10s
+      retries: 5
+      start_period: 15s
 
   frontend:
     image: dreyerm/holy-nimbus-frontend:latest
     pull_policy: always
     restart: unless-stopped
+    security_opt:
+      - apparmor=unconfined
     environment:
       - NODE_ENV=production
       - HOSTNAME=0.0.0.0
@@ -34,8 +38,10 @@ services:
     image: dreyerm/holy-nimbus-nginx:latest
     pull_policy: always
     restart: unless-stopped
+    security_opt:
+      - apparmor=unconfined
     ports:
-      - "${PORT:-80}:80"
+      - "${PORT:?PORT must be set}:80"
     depends_on:
       backend:
         condition: service_healthy
