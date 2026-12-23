@@ -776,6 +776,7 @@ export default function Home() {
                 </button>
               </div>
             ) : (
+              <>
               <form onSubmit={async (e) => {
               e.preventDefault();
               const target = e.target as HTMLFormElement;
@@ -856,6 +857,7 @@ export default function Home() {
             {isDemoMode && (
               <p className="text-center text-xs text-slate-500 mt-2">Use username <span className="text-slate-300 font-mono">demo</span> with any password to start a trial session.</p>
             )}
+              </>
             )}
           </div>
         </div>
