@@ -235,6 +235,8 @@ func initDB() {
 	runMigration(`ALTER TABLE users ADD COLUMN demo_expires_at INTEGER NOT NULL DEFAULT 0`)
 	runMigration(`ALTER TABLE shares ADD COLUMN access_count INTEGER NOT NULL DEFAULT 0`)
 	runMigration(`ALTER TABLE shares ADD COLUMN last_accessed_at INTEGER NOT NULL DEFAULT 0`)
+	runMigration(`ALTER TABLE upload_links ADD COLUMN max_file_mb INTEGER NOT NULL DEFAULT 0`)
+	runMigration(`ALTER TABLE upload_links ADD COLUMN created_at INTEGER NOT NULL DEFAULT 0`)
 
 	db.Exec(`CREATE TABLE IF NOT EXISTS upload_links (
 		id TEXT PRIMARY KEY,
