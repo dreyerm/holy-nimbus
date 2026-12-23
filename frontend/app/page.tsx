@@ -1031,7 +1031,10 @@ export default function Home() {
                 document.body
               )}
             </div>
-            <button onClick={() => { localStorage.clear(); window.location.reload(); }} className="glass flex flex-col items-center gap-1 px-3 py-2 rounded-2xl text-slate-500 hover:text-red-400 transition-all">
+            <button onClick={async () => {
+              if (token) { try { await fetch('/api/logout', { method: 'POST', headers: { 'Authorization': `Bearer ${token}` } }); } catch {} }
+              localStorage.clear(); window.location.reload();
+            }} className="glass flex flex-col items-center gap-1 px-3 py-2 rounded-2xl text-slate-500 hover:text-red-400 transition-all">
               <LogOut size={18} />
               <span className="text-[9px] font-semibold leading-none">Logout</span>
             </button>
@@ -1043,7 +1046,7 @@ export default function Home() {
             <span className="text-lg">🧪</span>
             <div>
               <p className="text-sm font-semibold">Demo mode</p>
-              <p className="text-xs text-blue-400/70">Your session and all uploaded files will be automatically deleted after 24 hours.</p>
+              <p className="text-xs text-blue-400/70">Your session and all uploaded files will be automatically deleted after 2 hours. Sharing is disabled.</p>
             </div>
           </div>
         )}
@@ -1388,6 +1391,7 @@ export default function Home() {
         shareDays={shareDays}
         setShareDays={setShareDays}
         generatedLink={shareLink}
+        isDemoMode={isDemoMode}
         onGenerate={(d, pw) => {
           const full = shareTargetItem!.path !== undefined ? (shareTargetItem!.path ? shareTargetItem!.path + '/' + shareTargetItem!.name : shareTargetItem!.name) : (currentPath ? currentPath + '/' + shareTargetItem!.name : shareTargetItem!.name);
           api.createShare(token!, full, d, pw).then(({ shareId }) => {

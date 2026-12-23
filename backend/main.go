@@ -1080,10 +1080,34 @@ func startTrashGC() {
 
 // ── Demo GC ───────────────────────────────────────────────────────────────────
 
+func deleteDemoAccount(id, username string) {
+	os.RemoveAll(filepath.Join(dataDir, "files", id))
+	db.Exec("DELETE FROM users WHERE id=?", id)
+	db.Exec("DELETE FROM shares WHERE user_id=?", id)
+	db.Exec("DELETE FROM file_tags WHERE user_id=?", id)
+	db.Exec("DELETE FROM activity_log WHERE user_id=?", id)
+	db.Exec("DELETE FROM api_tokens WHERE user_id=?", id)
+	db.Exec("DELETE FROM upload_links WHERE user_id=?", id)
+	db.Exec("DELETE FROM folder_shares WHERE owner_id=? OR shared_with_id=?", id, id)
+	db.Exec("DELETE FROM file_content_fts WHERE user_id=?", id)
+	db.Exec("DELETE FROM pending_uploads WHERE user_id=?", id)
+
+	mu.Lock()
+	for i, u := range users {
+		if u.ID == id {
+			users = append(users[:i], users[i+1:]...)
+			break
+		}
+	}
+	mu.Unlock()
+
+	log.Printf("demo: deleted session %s", username)
+}
+
 func startDemoGC() {
 	go func() {
 		cleanupExpiredDemoAccounts()
-		ticker := time.NewTicker(1 * time.Hour)
+		ticker := time.NewTicker(15 * time.Minute)
 		defer ticker.Stop()
 		for range ticker.C {
 			cleanupExpiredDemoAccounts()
@@ -1105,30 +1129,18 @@ func cleanupExpiredDemoAccounts() {
 		expired = append(expired, eu)
 	}
 	rows.Close()
-
 	for _, eu := range expired {
-		os.RemoveAll(filepath.Join(dataDir, "files", eu.id))
-		db.Exec("DELETE FROM users WHERE id=?", eu.id)
-		db.Exec("DELETE FROM shares WHERE user_id=?", eu.id)
-		db.Exec("DELETE FROM file_tags WHERE user_id=?", eu.id)
-		db.Exec("DELETE FROM activity_log WHERE user_id=?", eu.id)
-		db.Exec("DELETE FROM api_tokens WHERE user_id=?", eu.id)
-		db.Exec("DELETE FROM upload_links WHERE user_id=?", eu.id)
-		db.Exec("DELETE FROM folder_shares WHERE owner_id=? OR shared_with_id=?", eu.id, eu.id)
-		db.Exec("DELETE FROM file_content_fts WHERE user_id=?", eu.id)
-		db.Exec("DELETE FROM pending_uploads WHERE user_id=?", eu.id)
-
-		mu.Lock()
-		for i, u := range users {
-			if u.ID == eu.id {
-				users = append(users[:i], users[i+1:]...)
-				break
-			}
-		}
-		mu.Unlock()
-
-		log.Printf("demo: cleaned up expired session %s", eu.username)
+		deleteDemoAccount(eu.id, eu.username)
 	}
+}
+
+func handleLogout(c *gin.Context) {
+	userID := c.GetString("userId")
+	user := getUserByID(userID)
+	if user != nil && user.DemoExpiresAt > 0 {
+		deleteDemoAccount(user.ID, user.Username)
+	}
+	c.JSON(http.StatusOK, gin.H{"ok": true})
 }
 
 // ── Thumbnail ─────────────────────────────────────────────────────────────────
@@ -1252,7 +1264,7 @@ func handleDemoLogin(c *gin.Context) {
 	}
 
 	const demoStorageLimit = 100 * 1024 * 1024 // 100 MB
-	const demoDuration = 24 * time.Hour
+	const demoDuration = 2 * time.Hour
 	expiresAt := time.Now().Add(demoDuration).Unix()
 
 	if err := os.MkdirAll(filepath.Join(dataDir, "files", id), 0755); err != nil {
@@ -2039,6 +2051,10 @@ func handleTrashRestoreAll(c *gin.Context) {
 
 func handleCreateShare(c *gin.Context) {
 	userID := c.GetString("userId")
+	if u := getUserByID(userID); u != nil && u.DemoExpiresAt > 0 {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Sharing is disabled on the demo instance."})
+		return
+	}
 	var body struct {
 		Path           string `json:"path"`
 		ExpirationDays int    `json:"expirationDays"`
@@ -3191,6 +3207,10 @@ func handleListFolderShares(c *gin.Context) {
 
 func handleCreateFolderShare(c *gin.Context) {
 	userID := c.GetString("userId")
+	if u := getUserByID(userID); u != nil && u.DemoExpiresAt > 0 {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Sharing is disabled on the demo instance."})
+		return
+	}
 	var body struct {
 		Path             string `json:"path"`
 		SharedWithUser   string `json:"sharedWithUsername"`
@@ -3449,6 +3469,10 @@ func handleListTokens(c *gin.Context) {
 
 func handleCreateToken(c *gin.Context) {
 	userID := c.GetString("userId")
+	if u := getUserByID(userID); u != nil && u.DemoExpiresAt > 0 {
+		c.JSON(http.StatusForbidden, gin.H{"error": "API tokens are disabled on the demo instance."})
+		return
+	}
 	var body struct {
 		Name      string `json:"name"`
 		ExpiryDays int   `json:"expiryDays"`
@@ -3529,6 +3553,10 @@ func handleListUploadLinks(c *gin.Context) {
 
 func handleCreateUploadLink(c *gin.Context) {
 	userID := c.GetString("userId")
+	if u := getUserByID(userID); u != nil && u.DemoExpiresAt > 0 {
+		c.JSON(http.StatusForbidden, gin.H{"error": "Upload links are disabled on the demo instance."})
+		return
+	}
 	var body struct {
 		DestPath   string `json:"destPath"`
 		Label      string `json:"label"`
@@ -4130,6 +4158,7 @@ func main() {
 		auth.POST("/profile/avatar", handleUploadAvatar)
 		auth.POST("/profile/username", handleChangeUsername)
 		auth.GET("/duplicates", handleDuplicates)
+		auth.POST("/logout", handleLogout)
 
 		// Admin routes
 		admin := auth.Group("/admin", adminMiddleware())

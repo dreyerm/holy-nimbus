@@ -10,9 +10,10 @@ interface Props {
     shareDays: number;
     setShareDays: (days: number) => void;
     generatedLink?: string;
+    isDemoMode?: boolean;
 }
 
-export default function ShareModal({ isOpen, onClose, onGenerate, shareDays, setShareDays, generatedLink }: Props) {
+export default function ShareModal({ isOpen, onClose, onGenerate, shareDays, setShareDays, generatedLink, isDemoMode }: Props) {
     const [sharePassword, setSharePassword] = useState("");
     const [copied, setCopied] = useState(false);
     const [showPw, setShowPw] = useState(false);
@@ -42,6 +43,20 @@ export default function ShareModal({ isOpen, onClose, onGenerate, shareDays, set
         setCopied(false);
         onClose();
     };
+
+    if (isDemoMode) {
+        return (
+            <div className="fixed inset-0 bg-black/70 z-[500] flex items-center justify-center p-6 backdrop-blur-md animate-in fade-in duration-200">
+                <div className="glass-elevated rounded-3xl p-8 w-full max-w-sm shadow-2xl animate-in zoom-in-95">
+                    <h3 className="text-xl font-bold text-white mb-1.5">Sharing Disabled</h3>
+                    <p className="text-slate-500 text-sm mb-6">Sharing is not available on the demo instance. Purchase Holy Nimbus to unlock sharing on your own instance.</p>
+                    <button onClick={onClose} className="w-full glass py-3 rounded-2xl text-slate-300 font-semibold text-sm hover:text-white transition-all active:scale-[0.98]">
+                        Close
+                    </button>
+                </div>
+            </div>
+        );
+    }
 
     if (generatedLink) {
         return (
