@@ -222,13 +222,19 @@ func initDB() {
 		value TEXT NOT NULL
 	)`)
 
-	// Idempotent migrations for new columns
-	db.Exec(`ALTER TABLE users ADD COLUMN totp_secret TEXT NOT NULL DEFAULT ''`)
-	db.Exec(`ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0`)
-	db.Exec(`ALTER TABLE users ADD COLUMN avatar_path TEXT NOT NULL DEFAULT ''`)
-	db.Exec(`ALTER TABLE users ADD COLUMN demo_expires_at INTEGER NOT NULL DEFAULT 0`)
-	db.Exec(`ALTER TABLE shares ADD COLUMN access_count INTEGER NOT NULL DEFAULT 0`)
-	db.Exec(`ALTER TABLE shares ADD COLUMN last_accessed_at INTEGER NOT NULL DEFAULT 0`)
+	// Idempotent migrations — errors from "duplicate column name" are expected and ignored.
+	// Any other error is logged as fatal so a failed migration is never silent.
+	runMigration := func(sql string) {
+		if _, err := db.Exec(sql); err != nil && !strings.Contains(err.Error(), "duplicate column name") {
+			log.Fatalf("DB migration failed (%s): %v", sql, err)
+		}
+	}
+	runMigration(`ALTER TABLE users ADD COLUMN totp_secret TEXT NOT NULL DEFAULT ''`)
+	runMigration(`ALTER TABLE users ADD COLUMN totp_enabled INTEGER NOT NULL DEFAULT 0`)
+	runMigration(`ALTER TABLE users ADD COLUMN avatar_path TEXT NOT NULL DEFAULT ''`)
+	runMigration(`ALTER TABLE users ADD COLUMN demo_expires_at INTEGER NOT NULL DEFAULT 0`)
+	runMigration(`ALTER TABLE shares ADD COLUMN access_count INTEGER NOT NULL DEFAULT 0`)
+	runMigration(`ALTER TABLE shares ADD COLUMN last_accessed_at INTEGER NOT NULL DEFAULT 0`)
 
 	db.Exec(`CREATE TABLE IF NOT EXISTS upload_links (
 		id TEXT PRIMARY KEY,
