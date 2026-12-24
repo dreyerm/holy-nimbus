@@ -877,7 +877,7 @@ export default function Home() {
             className="flex items-center gap-3 cursor-pointer select-none group w-fit"
           >
             <div className="w-11 h-11 rounded-full overflow-hidden shrink-0 logo-mark transition-opacity group-hover:opacity-100">
-              <img src="/nimbus-logo.jpg" alt="" className="w-full h-full object-cover scale-[1.12] origin-center" aria-hidden="true" />
+              <img src="/nimbus-logo.jpg" alt="" className="w-full h-full object-cover scale-[1.22] origin-center" aria-hidden="true" />
             </div>
             <h1 className="text-3xl md:text-4xl font-bold text-white tracking-tight group-hover:text-blue-400 transition-colors">
               {appName}
