@@ -324,4 +324,4 @@ docker compose up --build -d
 
 ## License
 
-MIT
+[AGPL-3.0](LICENSE) — free to use and self-host. If you distribute a modified version, you must release your changes under the same license.
