@@ -3629,6 +3629,43 @@ func handleDeleteUploadLink(c *gin.Context) {
 	c.JSON(http.StatusOK, gin.H{"message": "ok"})
 }
 
+func handleExtendUploadLink(c *gin.Context) {
+	userID := c.GetString("userId")
+	id := c.Param("id")
+	var body struct {
+		AddDays int `json:"addDays"`
+	}
+	c.BindJSON(&body)
+	if body.AddDays == 0 {
+		c.JSON(http.StatusBadRequest, gin.H{"error": "addDays must be non-zero"})
+		return
+	}
+	uploadLinksMu.Lock()
+	defer uploadLinksMu.Unlock()
+	for i := range uploadLinks {
+		if uploadLinks[i].ID == id && uploadLinks[i].UserID == userID {
+			var newExpiry int64
+			if body.AddDays < 0 {
+				newExpiry = 0
+			} else {
+				base := uploadLinks[i].ExpiresAt
+				if base == 0 || base < time.Now().Unix() {
+					base = time.Now().Unix()
+				}
+				newExpiry = base + int64(body.AddDays)*24*3600
+			}
+			if _, err := db.Exec("UPDATE upload_links SET expires_at=? WHERE id=? AND user_id=?", newExpiry, id, userID); err != nil {
+				c.JSON(http.StatusInternalServerError, gin.H{"error": err.Error()})
+				return
+			}
+			uploadLinks[i].ExpiresAt = newExpiry
+			c.JSON(http.StatusOK, gin.H{"expiresAt": newExpiry})
+			return
+		}
+	}
+	c.JSON(http.StatusNotFound, gin.H{"error": "upload link not found"})
+}
+
 func handlePublicUploadMeta(c *gin.Context) {
 	id := c.Param("id")
 	uploadLinksMu.RLock()
@@ -4150,6 +4187,7 @@ func main() {
 		auth.DELETE("/tokens/:id", handleDeleteToken)
 		auth.GET("/upload-links", handleListUploadLinks)
 		auth.POST("/upload-links", handleCreateUploadLink)
+		auth.PATCH("/upload-links/:id", handleExtendUploadLink)
 		auth.DELETE("/upload-links/:id", handleDeleteUploadLink)
 		auth.GET("/upload/:uploadId", handleGetUploadStatus)
 		auth.GET("/folder-shares", handleListFolderShares)

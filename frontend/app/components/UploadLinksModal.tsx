@@ -46,20 +46,22 @@ export default function UploadLinksModal({ token, onClose }: Props) {
     const [shareLinks, setShareLinks] = useState<ShareLink[]>([]);
     const [shareLoading, setShareLoading] = useState(true);
     const [copiedShareId, setCopiedShareId] = useState<string | null>(null);
-    const [extendingId, setExtendingId] = useState<string | null>(null);
-    const [customDays, setCustomDays] = useState<Record<string, string>>({});
+    const [extendingShareId, setExtendingShareId] = useState<string | null>(null);
+    const [shareCustomDays, setShareCustomDays] = useState<Record<string, string>>({});
 
     // — Upload links state —
     const [uploadLinks, setUploadLinks] = useState<UploadLink[]>([]);
     const [uploadLoading, setUploadLoading] = useState(true);
     const [creating, setCreating] = useState(false);
     const [copiedUploadId, setCopiedUploadId] = useState<string | null>(null);
+    const [extendingUploadId, setExtendingUploadId] = useState<string | null>(null);
+    const [uploadCustomDays, setUploadCustomDays] = useState<Record<string, string>>({});
     const [error, setError] = useState<string | null>(null);
 
     const [form, setForm] = useState({
         destPath: '/',
         label: '',
-        expiryDays: 0,
+        expiryDays: 7,
         password: '',
         maxFileMB: 0,
     });
@@ -145,12 +147,12 @@ export default function UploadLinksModal({ token, onClose }: Props) {
     };
 
     const handleExtendShare = async (id: string, addDays: number) => {
-        setExtendingId(id);
+        setExtendingShareId(id);
         try {
             const { expiresAt } = await api.extendShare(token, id, addDays);
             setShareLinks(prev => prev.map(s => s.id === id ? { ...s, expiresAt } : s));
         } finally {
-            setExtendingId(null);
+            setExtendingShareId(null);
         }
     };
 
@@ -163,6 +165,16 @@ export default function UploadLinksModal({ token, onClose }: Props) {
         navigator.clipboard.writeText(`${window.location.origin}/?ul=${id}`);
         setCopiedUploadId(id);
         setTimeout(() => setCopiedUploadId(null), 2000);
+    };
+
+    const handleExtendUploadLink = async (id: string, addDays: number) => {
+        setExtendingUploadId(id);
+        try {
+            const { expiresAt } = await api.extendUploadLink(token, id, addDays);
+            setUploadLinks(prev => prev.map(l => l.id === id ? { ...l, expiresAt } : l));
+        } finally {
+            setExtendingUploadId(null);
+        }
     };
 
     const deleteUploadLink = async (id: string) => {
@@ -180,17 +192,12 @@ export default function UploadLinksModal({ token, onClose }: Props) {
                 form.expiryDays, form.password || undefined, form.maxFileMB || undefined
             );
             setUploadLinks(prev => [link, ...prev]);
-            setForm({ destPath: '/', label: '', expiryDays: 0, password: '', maxFileMB: 0 });
+            setForm({ destPath: '/', label: '', expiryDays: 7, password: '', maxFileMB: 0 });
         } catch (e: any) {
             setError(e.message || 'Failed to create link');
         } finally {
             setCreating(false);
         }
-    };
-
-    const formatUploadExpiry = (expiresAt: number) => {
-        if (!expiresAt) return 'Never expires';
-        return `Expires ${new Date(expiresAt * 1000).toLocaleDateString()}`;
     };
 
     return (
@@ -261,7 +268,6 @@ export default function UploadLinksModal({ token, onClose }: Props) {
                                             <Trash2 size={13} />
                                         </button>
                                     </div>
-                                    {/* Analytics row */}
                                     <div className="flex items-center gap-3 text-[10px] text-slate-500">
                                         <span className="flex items-center gap-1">
                                             <Eye size={10} />
@@ -282,14 +288,14 @@ export default function UploadLinksModal({ token, onClose }: Props) {
                                                     <button
                                                         key={d}
                                                         onClick={() => handleExtendShare(s.id, d)}
-                                                        disabled={extendingId === s.id}
+                                                        disabled={extendingShareId === s.id}
                                                         className="text-[10px] px-2 py-0.5 glass rounded-lg text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 transition-all disabled:opacity-40">
                                                         +{d}d
                                                     </button>
                                                 ))}
                                                 <button
                                                     onClick={() => handleExtendShare(s.id, -1)}
-                                                    disabled={extendingId === s.id}
+                                                    disabled={extendingShareId === s.id}
                                                     title="Set to never expire"
                                                     className="text-[10px] px-2 py-0.5 glass rounded-lg text-slate-400 hover:text-purple-400 hover:bg-purple-500/10 transition-all disabled:opacity-40">
                                                     ∞
@@ -299,22 +305,22 @@ export default function UploadLinksModal({ token, onClose }: Props) {
                                                         type="number"
                                                         min={1}
                                                         placeholder="?"
-                                                        value={customDays[s.id] ?? ''}
-                                                        onChange={e => setCustomDays(p => ({ ...p, [s.id]: e.target.value }))}
+                                                        value={shareCustomDays[s.id] ?? ''}
+                                                        onChange={e => setShareCustomDays(p => ({ ...p, [s.id]: e.target.value }))}
                                                         onKeyDown={e => {
                                                             if (e.key === 'Enter') {
-                                                                const d = parseInt(customDays[s.id]);
-                                                                if (d > 0) { handleExtendShare(s.id, d); setCustomDays(p => ({ ...p, [s.id]: '' })); }
+                                                                const d = parseInt(shareCustomDays[s.id]);
+                                                                if (d > 0) { handleExtendShare(s.id, d); setShareCustomDays(p => ({ ...p, [s.id]: '' })); }
                                                             }
                                                         }}
                                                         className="w-10 text-[10px] px-1.5 py-0.5 glass-input rounded-lg text-slate-300 text-center"
                                                     />
                                                     <button
                                                         onClick={() => {
-                                                            const d = parseInt(customDays[s.id]);
-                                                            if (d > 0) { handleExtendShare(s.id, d); setCustomDays(p => ({ ...p, [s.id]: '' })); }
+                                                            const d = parseInt(shareCustomDays[s.id]);
+                                                            if (d > 0) { handleExtendShare(s.id, d); setShareCustomDays(p => ({ ...p, [s.id]: '' })); }
                                                         }}
-                                                        disabled={!parseInt(customDays[s.id]) || extendingId === s.id}
+                                                        disabled={!parseInt(shareCustomDays[s.id]) || extendingShareId === s.id}
                                                         className="text-[10px] px-1.5 py-0.5 glass rounded-lg text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 transition-all disabled:opacity-30">
                                                         +d
                                                     </button>
@@ -328,7 +334,7 @@ export default function UploadLinksModal({ token, onClose }: Props) {
                                                     <button
                                                         key={d}
                                                         onClick={() => handleExtendShare(s.id, d)}
-                                                        disabled={extendingId === s.id}
+                                                        disabled={extendingShareId === s.id}
                                                         className="text-[10px] px-2 py-0.5 glass rounded-lg text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 transition-all disabled:opacity-40">
                                                         {d}d
                                                     </button>
@@ -338,22 +344,22 @@ export default function UploadLinksModal({ token, onClose }: Props) {
                                                         type="number"
                                                         min={1}
                                                         placeholder="?"
-                                                        value={customDays[s.id] ?? ''}
-                                                        onChange={e => setCustomDays(p => ({ ...p, [s.id]: e.target.value }))}
+                                                        value={shareCustomDays[s.id] ?? ''}
+                                                        onChange={e => setShareCustomDays(p => ({ ...p, [s.id]: e.target.value }))}
                                                         onKeyDown={e => {
                                                             if (e.key === 'Enter') {
-                                                                const d = parseInt(customDays[s.id]);
-                                                                if (d > 0) { handleExtendShare(s.id, d); setCustomDays(p => ({ ...p, [s.id]: '' })); }
+                                                                const d = parseInt(shareCustomDays[s.id]);
+                                                                if (d > 0) { handleExtendShare(s.id, d); setShareCustomDays(p => ({ ...p, [s.id]: '' })); }
                                                             }
                                                         }}
                                                         className="w-10 text-[10px] px-1.5 py-0.5 glass-input rounded-lg text-slate-300 text-center"
                                                     />
                                                     <button
                                                         onClick={() => {
-                                                            const d = parseInt(customDays[s.id]);
-                                                            if (d > 0) { handleExtendShare(s.id, d); setCustomDays(p => ({ ...p, [s.id]: '' })); }
+                                                            const d = parseInt(shareCustomDays[s.id]);
+                                                            if (d > 0) { handleExtendShare(s.id, d); setShareCustomDays(p => ({ ...p, [s.id]: '' })); }
                                                         }}
-                                                        disabled={!parseInt(customDays[s.id]) || extendingId === s.id}
+                                                        disabled={!parseInt(shareCustomDays[s.id]) || extendingShareId === s.id}
                                                         className="text-[10px] px-1.5 py-0.5 glass rounded-lg text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 transition-all disabled:opacity-30">
                                                         +d
                                                     </button>
@@ -471,10 +477,10 @@ export default function UploadLinksModal({ token, onClose }: Props) {
                                         className="glass-input rounded-xl px-4 py-2.5 text-sm bg-transparent"
                                         value={form.expiryDays}
                                         onChange={e => setForm(p => ({ ...p, expiryDays: parseInt(e.target.value) }))}>
-                                        <option value={0}>No expiry</option>
-                                        <option value={1}>1 day</option>
                                         <option value={7}>7 days</option>
                                         <option value={30}>30 days</option>
+                                        <option value={90}>90 days</option>
+                                        <option value={0}>Never expire</option>
                                     </select>
                                     <input
                                         type="password"
@@ -513,34 +519,128 @@ export default function UploadLinksModal({ token, onClose }: Props) {
                                         <Link2 size={24} className="text-slate-700" />
                                         No upload links yet
                                     </div>
-                                ) : uploadLinks.map(l => (
-                                    <div key={l.id} className="glass rounded-xl px-4 py-3 flex items-center gap-3">
-                                        <FolderOpen size={14} className="text-slate-500 shrink-0" />
-                                        <div className="flex-1 min-w-0">
-                                            <p className="text-sm text-white font-medium truncate">{l.label || l.destPath}</p>
-                                            <p className="text-xs text-slate-500 truncate">
-                                                {l.destPath}
-                                                {l.hasPassword && ' · 🔒 password'}
-                                                {l.maxFileMB > 0 && ` · max ${l.maxFileMB}MB`}
-                                                {' · ' + formatUploadExpiry(l.expiresAt)}
-                                            </p>
+                                ) : uploadLinks.map(l => {
+                                    const { text: expiryText, color: expiryColor } = daysLeft(l.expiresAt);
+                                    return (
+                                        <div key={l.id} className="glass rounded-xl px-4 py-3 space-y-2">
+                                            <div className="flex items-center gap-2">
+                                                <FolderOpen size={13} className="text-slate-500 shrink-0" />
+                                                <div className="flex-1 min-w-0">
+                                                    <p className="text-sm text-white font-medium truncate">{l.label || l.destPath}</p>
+                                                    <p className="text-xs text-slate-500 truncate">
+                                                        {l.destPath}
+                                                        {l.hasPassword && ' · 🔒'}
+                                                        {l.maxFileMB > 0 && ` · max ${l.maxFileMB}MB`}
+                                                    </p>
+                                                </div>
+                                                <button
+                                                    onClick={() => copyUploadLink(l.id)}
+                                                    className="text-slate-500 hover:text-blue-400 transition-colors shrink-0"
+                                                    title="Copy link">
+                                                    {copiedUploadId === l.id
+                                                        ? <CheckCircle2 size={14} className="text-green-400" />
+                                                        : <Copy size={14} />}
+                                                </button>
+                                                <button
+                                                    onClick={() => deleteUploadLink(l.id)}
+                                                    className="text-slate-600 hover:text-red-400 transition-colors shrink-0"
+                                                    title="Delete">
+                                                    <Trash2 size={13} />
+                                                </button>
+                                            </div>
+                                            <div className="flex items-center gap-2 flex-wrap">
+                                                <span className={`text-[10px] px-2 py-0.5 rounded-lg font-semibold ${expiryColor}`}>
+                                                    {expiryText}
+                                                </span>
+                                                {l.expiresAt > 0 && (
+                                                    <>
+                                                        <span className="text-slate-700 text-[10px]">Extend:</span>
+                                                        {[7, 30, 90].map(d => (
+                                                            <button
+                                                                key={d}
+                                                                onClick={() => handleExtendUploadLink(l.id, d)}
+                                                                disabled={extendingUploadId === l.id}
+                                                                className="text-[10px] px-2 py-0.5 glass rounded-lg text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 transition-all disabled:opacity-40">
+                                                                +{d}d
+                                                            </button>
+                                                        ))}
+                                                        <button
+                                                            onClick={() => handleExtendUploadLink(l.id, -1)}
+                                                            disabled={extendingUploadId === l.id}
+                                                            title="Set to never expire"
+                                                            className="text-[10px] px-2 py-0.5 glass rounded-lg text-slate-400 hover:text-purple-400 hover:bg-purple-500/10 transition-all disabled:opacity-40">
+                                                            ∞
+                                                        </button>
+                                                        <div className="flex items-center gap-1">
+                                                            <input
+                                                                type="number"
+                                                                min={1}
+                                                                placeholder="?"
+                                                                value={uploadCustomDays[l.id] ?? ''}
+                                                                onChange={e => setUploadCustomDays(p => ({ ...p, [l.id]: e.target.value }))}
+                                                                onKeyDown={e => {
+                                                                    if (e.key === 'Enter') {
+                                                                        const d = parseInt(uploadCustomDays[l.id]);
+                                                                        if (d > 0) { handleExtendUploadLink(l.id, d); setUploadCustomDays(p => ({ ...p, [l.id]: '' })); }
+                                                                    }
+                                                                }}
+                                                                className="w-10 text-[10px] px-1.5 py-0.5 glass-input rounded-lg text-slate-300 text-center"
+                                                            />
+                                                            <button
+                                                                onClick={() => {
+                                                                    const d = parseInt(uploadCustomDays[l.id]);
+                                                                    if (d > 0) { handleExtendUploadLink(l.id, d); setUploadCustomDays(p => ({ ...p, [l.id]: '' })); }
+                                                                }}
+                                                                disabled={!parseInt(uploadCustomDays[l.id]) || extendingUploadId === l.id}
+                                                                className="text-[10px] px-1.5 py-0.5 glass rounded-lg text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 transition-all disabled:opacity-30">
+                                                                +d
+                                                            </button>
+                                                        </div>
+                                                    </>
+                                                )}
+                                                {l.expiresAt === 0 && (
+                                                    <>
+                                                        <span className="text-slate-700 text-[10px]">Set expiry:</span>
+                                                        {[7, 30, 90].map(d => (
+                                                            <button
+                                                                key={d}
+                                                                onClick={() => handleExtendUploadLink(l.id, d)}
+                                                                disabled={extendingUploadId === l.id}
+                                                                className="text-[10px] px-2 py-0.5 glass rounded-lg text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 transition-all disabled:opacity-40">
+                                                                {d}d
+                                                            </button>
+                                                        ))}
+                                                        <div className="flex items-center gap-1">
+                                                            <input
+                                                                type="number"
+                                                                min={1}
+                                                                placeholder="?"
+                                                                value={uploadCustomDays[l.id] ?? ''}
+                                                                onChange={e => setUploadCustomDays(p => ({ ...p, [l.id]: e.target.value }))}
+                                                                onKeyDown={e => {
+                                                                    if (e.key === 'Enter') {
+                                                                        const d = parseInt(uploadCustomDays[l.id]);
+                                                                        if (d > 0) { handleExtendUploadLink(l.id, d); setUploadCustomDays(p => ({ ...p, [l.id]: '' })); }
+                                                                    }
+                                                                }}
+                                                                className="w-10 text-[10px] px-1.5 py-0.5 glass-input rounded-lg text-slate-300 text-center"
+                                                            />
+                                                            <button
+                                                                onClick={() => {
+                                                                    const d = parseInt(uploadCustomDays[l.id]);
+                                                                    if (d > 0) { handleExtendUploadLink(l.id, d); setUploadCustomDays(p => ({ ...p, [l.id]: '' })); }
+                                                                }}
+                                                                disabled={!parseInt(uploadCustomDays[l.id]) || extendingUploadId === l.id}
+                                                                className="text-[10px] px-1.5 py-0.5 glass rounded-lg text-slate-400 hover:text-blue-400 hover:bg-blue-500/10 transition-all disabled:opacity-30">
+                                                                +d
+                                                            </button>
+                                                        </div>
+                                                    </>
+                                                )}
+                                            </div>
                                         </div>
-                                        <button
-                                            onClick={() => copyUploadLink(l.id)}
-                                            className="text-slate-500 hover:text-blue-400 transition-colors shrink-0"
-                                            title="Copy link">
-                                            {copiedUploadId === l.id
-                                                ? <CheckCircle2 size={15} className="text-green-400" />
-                                                : <Copy size={15} />}
-                                        </button>
-                                        <button
-                                            onClick={() => deleteUploadLink(l.id)}
-                                            className="text-slate-600 hover:text-red-400 transition-colors shrink-0"
-                                            title="Delete">
-                                            <Trash2 size={14} />
-                                        </button>
-                                    </div>
-                                ))}
+                                    );
+                                })}
                             </div>
                         </>
                     )

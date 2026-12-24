@@ -281,6 +281,15 @@ export const api = {
         return res.ok;
     },
 
+    extendUploadLink: async (token: string, id: string, addDays: number): Promise<{ expiresAt: number }> => {
+        const res = await fetch(`/api/upload-links/${id}`, {
+            method: 'PATCH',
+            headers: getHeaders(token),
+            body: JSON.stringify({ addDays }),
+        });
+        return res.json();
+    },
+
     getUploadStatus: async (token: string, uploadId: string): Promise<{ uploadId: string; filename: string; size: number; currentOffset: number } | null> => {
         const res = await fetch(`/api/upload/${uploadId}`, { headers: getHeaders(token) });
         if (!res.ok) return null;
