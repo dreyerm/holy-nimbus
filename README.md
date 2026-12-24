@@ -1,110 +1,103 @@
 # Holy Nimbus
 
-A self-hosted, private cloud file storage application. Store, share, and manage your files on your own server — no subscriptions (the Android application has a one-time purchase fee for a lifetime), no third-party access.
+A self-hosted, private cloud file storage application. Store, share, and manage your files on your own server — no subscriptions (the Android app has a one-time purchase fee for a lifetime), no third-party access.
 
-# What is it and why did I create this?
+## What is it and why did I create it?
 
-For since the beginning of time I have been looking for a file storage application that enabled me to host my own data, on my own server / infrastructure. I've tried them all, Nextcloud, FileBrowser, FileCloud, Seafile, etc. Some of them were decent, but one way or another they were either complete overkill for a simple file storage solution (looking at you, Nextcloud!) or they somehow always lacked a feature I wanted. So I decided to create my own application with the functionality I wanted, fit for my purpose. Since I imagine there will be plenty of people looking for similar experiences, I decided to share this with the public. I hate having to pay for cloud services such as Google, iCloud, etc, especially when you have the technical knowledge to host your own server and safely store your own data, and so Holy Nimbus was born.
+For as long as I can remember I've been searching for a file storage application that let me host my own data on my own server. I've tried them all — Nextcloud, FileBrowser, FileCloud, Seafile, etc. Some were decent, but they always ended up being either complete overkill for a simple file storage solution (looking at you, Nextcloud!) or lacking some feature I wanted. So I decided to build my own. Since I imagine plenty of people are looking for a similar experience, I decided to share it publicly. I hate paying for cloud services like Google Drive or iCloud — especially when you have the technical knowledge to run your own server and store your own data safely. And so Holy Nimbus was born.
 
-**Features:** 
+**Features:**
 
-📁 File browser
-   * Set tags to files or folders making it easier to filter for the things you like
-   * Move a whole folder to a different place
-   * Rename existing folders
-   * Share existing folders by generating a shared link
-   * Delete existing folders
+📁 **File browser**
+   * Set tags on files or folders to make filtering easier
+   * Move, rename, or delete folders
+   * Share folders by generating a shared link
 
-   Selecting a folder (check the checkmark box) provides additional features through an overlay modal:
-   * Cut a folder, so you can paste it somewhere else (similar to Move feature)
+   Selecting a folder via its checkbox reveals additional actions:
+   * Cut / paste (move to another location)
    * Copy a folder
-   * Download an entire folder (create a .zip of the folder and downloads it to disk)
-   * Rename the folder
-   * Delete the folder
+   * Download as a `.zip` archive
+   * Rename or delete
 
-🔗 Folder sharing (Shared by me, Shared with me)
-   Supports a password for public users to access the folder (optional)
-   Supports an expiration (7 days, 14 days, 30 days, unlimited, custom value).
-   Supports sharing a folder with other users on that same instance. The folder will show up in their instance.
-   If a folder expiration is about to expire, you can extend it.
+📂 **Folder sharing** (Shared by me / Shared with me)
+   * Password protection for public access (optional)
+   * Expiry: 7 days, 14 days, 30 days, unlimited, or a custom value
+   * Share a folder directly with other users on the same instance
+   * Extend expiry before it runs out
 
-🔗 Public shared links for individual files
-   Supports a password for public users to access the file (optional)
-   Supports an expiration (7 days, 14 days, 30 days, unlimited, custom value).
-   Public shared links also track how many times the link has been opened.
-   If a link expiration is about to expire, you can extend it.
-   
-⬆️ Upload links, generate an upload link either in your root folder, or a specific (sub)folder for someone to upload files to.
-   Supports a password for public users to access the upload folder (optional).
-   Supports an expiration (7 day, 14 days or 30 days, unlimited, custom value).
-   Supports setting a maximum MB/GB quota so users don't fill up your entire instance.
-   Supports labels so it's easy for you to know which upload link belongs to what. 
-   If a link expiration is about to expire, you can extend it.
+🔗 **Public shared links** (individual files)
+   * Password protection for public access (optional)
+   * Expiry: 7 days, 14 days, 30 days, unlimited, or a custom value
+   * Tracks how many times the link has been opened
+   * Extend expiry before it runs out
 
-🏷️ Tags, create tags to assign to files, so you can easily filter a folder with many files based on custom tags. 
-   For example, a food recipe folder which contains PDF's from Mindful Chef, Gousto, and Hello Fresh. 
-   Label the files with those names, and enabling one or several of those tags would only show files from that specific tag.
+⬆️ **Upload links** — generate a link pointing to your root or any subfolder, allowing others to upload files directly to it
+   * Password protection (optional)
+   * Expiry: 7 days, 30 days, 90 days, unlimited, or a custom value
+   * Maximum file-size quota (MB/GB) to prevent filling up your instance
+   * Labels so you can tell at a glance which link belongs to what
+   * Extend expiry before it runs out
 
-🗑️ Trash with auto-expiry, deleted files end up in trash so you can restore accidentally deleted files. Trash retention policy can be configured by an admin.
+🏷️ **Tags** — assign tags to files for easy filtering within a folder
+   * Example: a recipe folder containing PDFs from Mindful Chef, Gousto, and Hello Fresh — tag each accordingly and filter by tag to see only what you want
 
-🔎 Full-text search, either search for something locally in a folder, or switch to global mode to search all folders in your instance.
+🗑️ **Trash with auto-expiry** — deleted files land in trash so you can restore accidents. Retention policy is configurable by an admin.
 
-🎬 Video transcoding, useful because it will support in-browser playback of any video format, regardless of what your browser supports natively. 
-   Streaming, transcoding can serve the video progressively so playback starts immediately rather than waiting for a full download to happen. Bandwidth savings — a 4K HEVC file       from an iPhone can be transcoded to a smaller H.264 stream for preview, without touching the original.
+🔎 **Full-text search** — search locally within a folder, or switch to global mode to search across your entire instance.
 
-![PDF](https://shields.io) PDF preview, fully rendered within the application itself, multi-page support included. No need to download your PDF's first!
+🎬 **Video transcoding** — enables in-browser playback of any video format, regardless of native browser support.
+   * Progressive streaming: playback starts immediately without waiting for a full download
+   * Bandwidth savings: a 4K HEVC file from an iPhone can be transcoded to a smaller H.264 stream for preview, without touching the original
 
-🎵 Multiple audio formats are supported: MP3, WAV, OGG, M4A, FLAC, AAC, OPUS. Audio files are played directly within the application, no need to download them first!
+📄 **PDF preview** — fully rendered within the app with multi-page support. No need to download PDFs first.
 
+🎵 **Audio player** — MP3, WAV, OGG, M4A, FLAC, AAC, OPUS. Plays directly in the browser, no download needed.
 
+---
 
-👔 Admin panel: 
+👔 **Admin panel**
 
-1. Users tab: Shows all currently registered users for that instance. Gives admin the ability to configure quota per user. Gives admin ability to approve new user join requests. Gives admin the ability to turn other users into admins, or take that power away. Gives admin the ability to delete users.
+1. **Users** — view all registered users, set per-user storage quotas, approve join requests, promote or demote admins, delete users.
 
-2. Infrastructure tab: Shows your total vault capacity (disk size of the mounted disk). Also shows the global usage of said mounted disk across all registered users on the instance. 
-Storage breakdown shows you how much of the storage are actual files, and how much is trash. If trash is too much, reduce the retention policy or clean it manually on the UI.
-Trash retention policy allows you to configure how long files should remain in the trash, before being emptied and permanently deleted.
+2. **Infrastructure** — displays total vault capacity (the mounted disk size) and global usage across all users. The storage breakdown shows how much is live files vs. trash. Adjust the trash retention policy or empty trash manually from here.
 
-3. Logs: Provides an overview of login attempts and general activity on the instance. Logs are currently not retained and will be purged upon a backend restart!
+3. **Logs** — login attempts and general activity. Note: logs are not persisted and will be cleared on backend restart.
 
-Recent files: Handy if you can't remember where the file was (in case you're a messy user) but you've recently opened it.
+---
 
-⬆️ Upload folder:
-   Provides the ability to upload an entire folder, all it's sub-folders, and content inside those in one go. Does generate an annoying browser pop-up security warning which I        have been unable to get rid of.
+🕐 **Recent files** — handy when you can't remember where a file lives but know you opened it recently.
 
-New folder:
-Speaks for itself. Creates a new, empty folder.
+📤 **Upload folder** — upload an entire folder including all subfolders and their contents in one go. Note: the browser will show a security prompt which cannot be suppressed.
 
-Upload:
-Upload individual files. Multi-file selection is supported. Upload happens asynchronously and will upload a maximum of 3 files at a time. Additional files are queued.
-Provides you with an overlay showing you the upload status of the files, including the upload speed.
-Broken uploads due to network connection issues or errors, can be retried from this overlay.
+🗂️ **New folder** — creates a new, empty folder at the current location.
 
-User Profile:
- Manage profile, change your username here if you want to.
- Upload an avatar / image of yourself or your favourite thing. Will be displayed on the top right of the application.
+📥 **Upload** — upload individual files with multi-file selection. Up to 3 files upload in parallel; additional files are queued. An overlay shows upload progress and speed per file. Failed uploads can be retried directly from the overlay.
 
-Appearance:
- Currently 5 themes are supported: Midnight, Aurora, Ember, Forest, Snow.
- Seperate toggle for Colorful Icons: 
-  If ENABLED it will show folders and filetypes in distinct colors, making it easier to identify certain file types based on their colour.
-  If DISABLED it will show all folders and filetypes in the same color as the theme, creating a more fluid and cohesive but less distinctive look.
+---
 
-Security:
- * 🔑 2FA (TOTP), Google Authenticator is supported. Off by default, recommended to switch it on through your profile settings.
- * API Tokens, provides you with an API token to implement with WebDAV. Currently only WebDAV is supported.
- * Usage examples, gives you three distinct endpoint examples of listing files, uploading files, or downloading files, in case you wish to access it programmatically.
- * WebDAV example is provided too, on how to connect to WebDAV.
- * Password, change your password here.
+👤 **User profile**
+   * Change your username
+   * Upload an avatar displayed in the top-right corner of the app
 
-Logout:
- * Logs you out of the application and destroys the JWT token / session.
+🎨 **Appearance**
+   * 5 themes: Midnight, Aurora, Ember, Forest, Snow
+   * **Colorful icons** toggle:
+     * **On** — folders and file types shown in distinct colours, making them easier to identify at a glance
+     * **Off** — all icons match the theme colour for a more cohesive, minimal look
 
+🔒 **Security**
+   * 🔑 **2FA (TOTP)** — Google Authenticator supported. Off by default; recommended to enable via profile settings.
+   * **API tokens** — generate a token for WebDAV access. Listing, uploading, and downloading via API endpoints is documented inline.
+   * **WebDAV** — connection instructions provided in-app.
+   * **Change password**
 
-🤖 Android app: This is the only paid for feature. Free to trial for 7 days, after which you can purchase it for £5.99. Purchasing the Android App binds the purchase to your Google Play account. You only have to purchase the application once, for a lifetime. There are no adverts or hidden features that are behind paywalls or micro-transactions. The Android app is built in Kotlin and is native to Android, for a smoother experience. The Android app has 100% feature parity with the desktop version.
+🚪 **Logout** — signs you out and invalidates the JWT session.
 
-The Android app also enables you to connect to multiple instances, by simply logging out of one instance, and connecting to a different host address. Handy if you have multiple instances of Holy Nimbus running.
+---
+
+🤖 **Android app** — the only paid feature. Free 7-day trial, then £5.99 as a one-time lifetime purchase via Google Play. No adverts, no paywalls, no micro-transactions. Built natively in Kotlin for a smooth Android experience. Full feature parity with the desktop version.
+
+Connect to multiple Holy Nimbus instances by logging out and entering a different host address.
 
 ---
 
