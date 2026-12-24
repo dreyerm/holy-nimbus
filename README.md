@@ -310,17 +310,6 @@ The app connects to your self-hosted instance directly — no relay, no third-pa
 
 ---
 
-## GitHub Actions CI/CD
-
-Builds and pushes Docker images automatically on every push to `main` (tagged `latest`) and on every semver tag (`v1.2.3` → versioned tags).
-
-**Required GitHub secrets** (Settings → Secrets → Actions):
-
-- `DOCKERHUB_USERNAME` — your Docker Hub username
-- `DOCKERHUB_TOKEN` — a Docker Hub access token (not your password)
-
----
-
 ## Building from source
 
 ```bash
