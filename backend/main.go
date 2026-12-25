@@ -27,6 +27,7 @@ import (
 	"github.com/gin-gonic/gin"
 	"github.com/ledongthuc/pdf"
 	"github.com/golang-jwt/jwt/v5"
+	"github.com/pquerna/otp"
 	"github.com/pquerna/otp/totp"
 	"golang.org/x/crypto/bcrypt"
 	"golang.org/x/net/webdav"
@@ -47,6 +48,16 @@ const (
 )
 
 // ── Data Models ───────────────────────────────────────────────────────────────
+
+// totpValidate accepts codes within ±2 windows (60 s) to tolerate minor clock drift.
+func totpValidate(code, secret string) bool {
+	valid, _ := totp.ValidateCustom(code, secret, time.Now(), totp.ValidateOpts{
+		Period: 30,
+		Skew:   2,
+		Digits: otp.DigitsSix,
+	})
+	return valid
+}
 
 type User struct {
 	ID            string `json:"id"`
@@ -1350,7 +1361,7 @@ func handleLogin(c *gin.Context) {
 			c.JSON(http.StatusOK, gin.H{"requiresTOTP": true})
 			return
 		}
-		if !totp.Validate(body.TOTPCode, foundTOTPSecret) {
+		if !totpValidate(body.TOTPCode, foundTOTPSecret) {
 			c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid authenticator code"})
 			return
 		}
@@ -2629,7 +2640,7 @@ func handleTOTPVerify(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "No TOTP setup in progress"})
 		return
 	}
-	if !totp.Validate(body.Code, secret) {
+	if !totpValidate(body.Code, secret) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid code"})
 		return
 	}
@@ -2672,7 +2683,7 @@ func handleTOTPDisable(c *gin.Context) {
 		c.JSON(http.StatusBadRequest, gin.H{"error": "TOTP not enabled"})
 		return
 	}
-	if !totp.Validate(body.Code, secret) {
+	if !totpValidate(body.Code, secret) {
 		c.JSON(http.StatusUnauthorized, gin.H{"error": "Invalid code"})
 		return
 	}
