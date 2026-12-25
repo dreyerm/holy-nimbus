@@ -2586,13 +2586,20 @@ func handleTOTPSetup(c *gin.Context) {
 	userID := c.GetString("userId")
 	mu.RLock()
 	var username string
+	var alreadyEnabled bool
 	for i := range users {
 		if users[i].ID == userID {
 			username = users[i].Username
+			alreadyEnabled = users[i].TOTPEnabled
 			break
 		}
 	}
 	mu.RUnlock()
+
+	if alreadyEnabled {
+		c.JSON(http.StatusConflict, gin.H{"error": "TOTP is already enabled. Disable it first before setting up again."})
+		return
+	}
 
 	key, err := totp.Generate(totp.GenerateOpts{
 		Issuer:      "Holy Nimbus",
